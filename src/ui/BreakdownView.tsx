@@ -16,7 +16,7 @@ import { Chess } from 'chess.js'
 import type { Key } from 'chessground/types'
 import { Board } from './Board'
 import { sanArrow } from './arrows'
-import { PointerTags, usePointers } from './PointerTags'
+import { PointerTags, firstSentence, usePointers } from './PointerTags'
 import { pointersFor } from '../coach/pointers'
 import type { Breakdown } from '../content/breakdowns'
 
@@ -61,6 +61,7 @@ export function BreakdownView({ breakdown, onPractise, onBack }: BreakdownViewPr
    * notation. This is the difference Sean asked for.
    */
   const pointed = usePointers(pointers, fen)
+  const text = step === 0 ? breakdown.setup : (current?.why ?? '')
   const shapes = useMemo(
     () => (next ? [...pointed.shapes, ...sanArrow(fen, next.san)] : pointed.shapes),
     [fen, next, pointed.shapes],
@@ -105,12 +106,18 @@ export function BreakdownView({ breakdown, onPractise, onBack }: BreakdownViewPr
         onMove={() => {}}
       />
 
-      <div className={'coach' + (done ? ' done' : '')}>
+      <div className={'coach walk' + (done ? ' done' : '')}>
         <div className="coach-role">
           {step === 0 ? 'Before you move' : current ? current.san : 'Done'}
         </div>
         <PointerTags pointers={pointers} only={pointed.only} onToggle={pointed.toggle} />
-        <div className="coach-text small">{step === 0 ? breakdown.setup : (current?.why ?? '')}</div>
+        <div className="coach-text small">{firstSentence(text)}</div>
+        {firstSentence(text) !== text && (
+          <details className="why" key={step}>
+            <summary>Why</summary>
+            <p className="field-text">{text}</p>
+          </details>
+        )}
         {!done && (
           <div className="coach-actions">
             <button className="chip solid" onClick={() => setStep(step + 1)}>

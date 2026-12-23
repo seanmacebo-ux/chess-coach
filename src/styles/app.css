@@ -1652,12 +1652,6 @@ input[type='email'] {
   color: var(--accent-ink);
   font-weight: 650;
 }
-/* A tap leaves :hover stuck on a phone, and the generic hover turns this pale. */
-button.chip.solid:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
 
 /* Material headings inside the board picker. */
 .swatch-group {
