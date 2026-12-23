@@ -15,15 +15,16 @@
  */
 
 import type { TierStatus } from '../../coach/profile'
-import type { Tier } from '../../coach/tiers'
+import { puzzleThemes, type Tier } from '../../coach/tiers'
 
 export interface LadderProps {
   tiers: Tier[]
   byId: Map<string, TierStatus>
   rating: number
+  onTrain: (tier: Tier) => void
 }
 
-export function Ladder({ tiers, byId, rating }: LadderProps) {
+export function Ladder({ tiers, byId, rating, onTrain }: LadderProps) {
   const cleared = tiers.filter((t) => byId.get(t.id)?.cleared).length
 
   return (
@@ -42,9 +43,8 @@ export function Ladder({ tiers, byId, rating }: LadderProps) {
         clearing (solving), unlocking (rating), and rating (games).
       */}
       <p className="wall-how small muted">
-        Solve a level's puzzles to clear it — each shows its target, like "15 at 90%". Levels above
-        you unlock when your <b>rating</b> reaches their number, and your rating moves by playing
-        games — the bots here, or your imported chess.com games. Train to clear, play to unlock.
+        Only your latest puzzles count, so an old bad run never holds you back. Harder levels unlock
+        when your <b>rating</b> goes up, and that moves by playing games.
       </p>
 
       <div className="wall-rows">
@@ -57,31 +57,47 @@ export function Ladder({ tiers, byId, rating }: LadderProps) {
               : t.band[0] > rating
                 ? 'later'
                 : 'past'
-          const solved = s?.solved ?? 0
 
-          return (
-            <div key={t.id} className={`wall-row ${state}`}>
+          const playable = state !== 'later' && t.kind === 'puzzle' && puzzleThemes(t).length > 0
+          const body = (
+            <>
               <div className="wall-row-top">
                 <span className="wall-name">{t.name}</span>
                 <span className="wall-state">
                   {state === 'done'
                     ? 'cleared'
                     : state === 'now'
-                      ? `${solved}/${t.clear.solved} at ${Math.round(t.clear.accuracy * 100)}%`
+                      ? `${s?.recentCorrect ?? 0} of ${s?.need ?? t.clear.solved} right`
                       : state === 'later'
                         ? `unlocks at ${t.band[0]}`
                         : 'revisit any time'}
                 </span>
               </div>
               <div className="wall-blurb">{t.blurb}</div>
-              {state === 'now' && (
-                <div className="wall-prog">
-                  <span
-                    className="wall-prog-fill"
-                    style={{ width: `${Math.min(100, (solved / t.clear.solved) * 100)}%` }}
-                  />
-                </div>
+              {state === 'now' && s && (
+                <>
+                  <div className="wall-prog">
+                    <span className="wall-prog-fill" style={{ width: `${s.progress * 100}%` }} />
+                  </div>
+                  <div className="wall-foot">
+                    <span>
+                      {s.recentTotal < t.clear.solved
+                        ? `${s.recentTotal} of ${t.clear.solved} puzzles done, ${s.need} must be right`
+                        : `Out of your last ${t.clear.solved}`}
+                    </span>
+                    {playable && <span className="wall-go">Train ▸</span>}
+                  </div>
+                </>
               )}
+            </>
+          )
+          return playable ? (
+            <button key={t.id} className={`wall-row ${state}`} onClick={() => onTrain(t)}>
+              {body}
+            </button>
+          ) : (
+            <div key={t.id} className={`wall-row ${state}`}>
+              {body}
             </div>
           )
         })}

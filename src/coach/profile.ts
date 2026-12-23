@@ -378,28 +378,79 @@ export interface TierStatus {
   correct: number
   accuracy: number
   cleared: boolean
+  /** Right answers among the last `clear.solved` attempts, and how many there were. */
+  recentCorrect: number
+  recentTotal: number
+  /** Right answers needed in that window to clear. */
+  need: number
   /** 0..1 toward the clear requirement. */
   progress: number
   /** In your rating window right now. */
   inBand: boolean
 }
 
+/**
+ * How a level is judged: on your LAST `clear.solved` attempts, not all of them.
+ *
+ * It used to be the lifetime average, which punished you for learning. Miss
+ * thirty early on and you then needed well over a hundred in a row to drag the
+ * average up to 85%, so a level could sit at 94 of 24 and never clear.
+ */
+export function recentForm(tier: Tier, results: boolean[]) {
+  const recent = results.slice(-tier.clear.solved)
+  const recentCorrect = recent.filter(Boolean).length
+  const need = Math.ceil(tier.clear.solved * tier.clear.accuracy - 1e-9)
+  return {
+    recentCorrect,
+    recentTotal: recent.length,
+    need,
+    progress: Math.min(1, recentCorrect / need),
+    passed: everPassed(results, tier.clear.solved, need),
+  }
+}
+
+/** Any full run in your history counts: a level once earned is not taken back. */
+function everPassed(results: boolean[], size: number, need: number): boolean {
+  let right = 0
+  for (let i = 0; i < results.length; i++) {
+    if (results[i]) right++
+    if (i >= size && results[i - size]) right--
+    if (i >= size - 1 && right >= need) return true
+  }
+  return false
+}
+
+/** Every graded attempt, oldest first, by level. */
+async function resultsByTier(): Promise<Map<string, boolean[]>> {
+  const out = new Map<string, boolean[]>()
+  const rows = (await db.puzzleAttempts.toArray()).filter((a) => a.tierId)
+  rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+  for (const a of rows) {
+    const list = out.get(a.tierId!) ?? []
+    list.push(a.correct)
+    out.set(a.tierId!, list)
+  }
+  return out
+}
+
 export async function tierStatuses(rating: number): Promise<TierStatus[]> {
   const rows = await db.tierProgress.toArray()
   const byId = new Map(rows.map((r) => [r.id, r]))
+  const results = await resultsByTier()
 
   return ALL_TIERS.map((tier) => {
     const r = byId.get(tier.id)
     const solved = r?.solved ?? 0
     const correct = r?.correct ?? 0
     const accuracy = solved > 0 ? correct / solved : 0
+    const { passed, ...form } = recentForm(tier, results.get(tier.id) ?? [])
     return {
       tier,
       solved,
       correct,
       accuracy,
-      cleared: r?.cleared ?? false,
-      progress: Math.min(1, solved / tier.clear.solved),
+      cleared: (r?.cleared ?? false) || passed,
+      ...form,
       inBand: rating >= tier.band[0] && rating <= tier.band[1],
     }
   })
@@ -408,7 +459,9 @@ export async function tierStatuses(rating: number): Promise<TierStatus[]> {
 /**
  * Record a puzzle result against a tier and clear it if the bar is met.
  * A tier clears on volume AND accuracy — grinding 20 puzzles at 40% is not
- * mastery, and letting it count would hollow out the whole ladder.
+ * mastery, and letting it count would hollow out the whole ladder. Both are
+ * read from your most recent attempts; see recentForm. The attempt itself must
+ * already be in puzzleAttempts, which every caller writes first.
  *
  * This also moves the SECTION RATING, and that is why the extra behaviour was
  * put here rather than in a new function. Both callers — the puzzle runner and
@@ -445,9 +498,8 @@ export async function recordTierAttempt(
   const solved = (existing?.solved ?? 0) + 1
   const correctCount = (existing?.correct ?? 0) + (correct ? 1 : 0)
   const accuracy = correctCount / solved
-  const cleared =
-    (existing?.cleared ?? false) ||
-    (solved >= tier.clear.solved && accuracy >= tier.clear.accuracy)
+  const { passed, ...form } = recentForm(tier, (await resultsByTier()).get(tierId) ?? [])
+  const cleared = (existing?.cleared ?? false) || passed
 
   await db.tierProgress.put({
     id: tierId,
@@ -464,7 +516,7 @@ export async function recordTierAttempt(
     correct: correctCount,
     accuracy,
     cleared,
-    progress: Math.min(1, solved / tier.clear.solved),
+    ...form,
     inBand: true,
   }
 }

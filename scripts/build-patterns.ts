@@ -7,7 +7,7 @@
  *   npm run build:patterns
  */
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Chess, type Move } from 'chess.js'
 import { pointersFor, type PointerKind } from '../src/coach/pointers'
 import { PATTERNS } from '../src/content/patterns'
@@ -93,7 +93,7 @@ const RULES: Record<string, (c: Candidate) => boolean> = {
   'eg-deflect': (c) => eg(c) && c.themes.has('deflection') && (c.themes.has('advancedPawn') || c.themes.has('promotion')) && !mates(c),
   'eg-simplify': (c) => eg(c) && !onlyPawns(first(c).before) && onlyPawns(end(c)) && !queens(c) && !mates(c),
   'eg-zugzwang': (c) => eg(c) && c.themes.has('zugzwang') && !mates(c),
-  'eg-underpromote': (c) => mine(c).some((s) => s.move.promotion === 'n'),
+  'eg-underpromote': (c) => eg(c) && mine(c).some((s) => s.move.promotion === 'n'),
   'eg-mate': (c) => eg(c) && mates(c) && c.steps.length >= 3 && !queens(c),
 
   deflection: (c) => c.themes.has('deflection') && !eg(c) && !mates(c),
@@ -133,12 +133,37 @@ const CLASSICS: Record<string, { id: string; fen: string; line: string[] }[]> = 
   ],
 }
 
+interface Example { i: string; f: string; l: string[]; r?: number; s?: string }
+
+/** A line with its colour and its left and right taken out, to spot repeats. */
+function shapeOf(line: string[]): string {
+  const turn = (u: string, n: number) =>
+    u.slice(0, 4).replace(/([a-h])([1-8])/g, (_, f: string, r: string) => {
+      const file = 'abcdefgh'.indexOf(f)
+      return 'abcdefgh'[n & 1 ? 7 - file : file]! + (n & 2 ? 9 - Number(r) : r)
+    }) + u.slice(4)
+  return [0, 1, 2, 3].map((n) => line.map((u) => turn(u, n)).join(' ')).sort()[0]!
+}
+
+/** Positions from make-endgames.ts: fewest men first, no two with the same line. */
+function made(id: string, taken: Example[]): Example[] {
+  if (!existsSync('scripts/made')) return []
+  const shapes = new Set(taken.map((x) => shapeOf(x.l)))
+  const men = (x: Example) => x.f.split(' ')[0]!.replace(/[\d/]/g, '').length
+  return readdirSync('scripts/made')
+    .filter((f) => f.startsWith(`${id}.`))
+    .sort()
+    .flatMap((f) => JSON.parse(readFileSync(`scripts/made/${f}`, 'utf8')) as Example[])
+    .sort((a, b) => men(a) - men(b))
+    .filter((x) => !shapes.has(shapeOf(x.l)) && shapes.add(shapeOf(x.l)))
+}
+
 const pool = candidates()
 const used = new Set<string>()
-const out: Record<string, { i: string; f: string; l: string[]; r?: number; s?: string }[]> = {}
+const out: Record<string, Example[]> = {}
 for (const p of PATTERNS) {
   const rule = RULES[p.id]
-  const classics = (CLASSICS[p.id] ?? []).map((c) => ({ i: c.id, f: c.fen, l: c.line }))
+  const classics: Example[] = (CLASSICS[p.id] ?? []).map((c) => ({ i: c.id, f: c.fen, l: c.line }))
   const picked = rule
     ? pool.filter((c) => !used.has(c.id) && rule(c))
         .sort((a, b) => (a.rating + a.pieces * 12 + a.steps.length * 25) - (b.rating + b.pieces * 12 + b.steps.length * 25))
@@ -146,8 +171,10 @@ for (const p of PATTERNS) {
         .sort((a, b) => a.rating - b.rating)
     : []
   picked.forEach((c) => used.add(c.id))
-  out[p.id] = [...classics, ...picked.map((c) => ({ i: c.id, f: c.fen, l: c.line, r: c.rating, ...(c.setup ? { s: c.setup } : {}) }))]
+  const real: Example[] = picked.map((c) => ({ i: c.id, f: c.fen, l: c.line, r: c.rating, ...(c.setup ? { s: c.setup } : {}) }))
+  const extra = made(p.id, classics).slice(0, PER_PATTERN - classics.length - real.length)
+  out[p.id] = [...classics, ...extra, ...real]
 }
 writeFileSync('src/content/patterns.json', JSON.stringify(out))
-for (const p of PATTERNS) console.log(`${p.group.padEnd(9)} ${p.id.padEnd(18)} ${String(out[p.id]!.length).padStart(2)}  ${out[p.id]!.map((x) => x.r ?? 'classic').join(' ')}`)
+for (const p of PATTERNS) console.log(`${p.group.padEnd(9)} ${p.id.padEnd(18)} ${String(out[p.id]!.length).padStart(2)}  ${out[p.id]!.map((x) => x.r ?? x.i.split('-')[0]).join(' ')}`)
 console.log(`${PATTERNS.length} patterns, ${Object.values(out).flat().length} positions`)

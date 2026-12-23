@@ -3183,6 +3183,31 @@ button.chip.solid:hover:not(:disabled) {
   background: var(--accent);
 }
 
+.wall-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s1);
+  font-size: var(--t-caption);
+  color: var(--text-muted);
+}
+.wall-go {
+  color: var(--accent);
+  font-weight: 650;
+}
+/* The global button look would turn each level back into a box. */
+button.wall-row,
+button.wall-row:hover:not(:disabled) {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  color: inherit;
+  border-width: 0 0 0 3px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* Openings aimed above (or below) your band are shown, not hidden —
    dimmed enough to read as "not now" and no more. */
 .op-card.off-band {

@@ -14,7 +14,7 @@ export type PointerKind =
   | 'mate' | 'check' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'threat-mate'
   | 'hit' | 'weak-point' | 'take' | 'offer' | 'castle' | 'promote' | 'block'
   | 'unpin' | 'guard' | 'escape' | 'open' | 'back-up' | 'castle-ready'
-  | 'long-diagonal' | 'file' | 'centre' | 'shut-in' | 'stops' | 'covers' | 'pile' | 'forced'
+  | 'long-diagonal' | 'file' | 'centre' | 'shut-in' | 'stops' | 'covers' | 'pile' | 'forced' | 'king-walk'
 
 /** red = attacks, blue = your own pieces helping, yellow = squares that matter. */
 export type Tone = 'red' | 'blue' | 'yellow'
@@ -433,6 +433,19 @@ export function pointersFor(fen: string, san: string, opts: PointerOptions = {})
 
   if (before.moves().length === 1) add('forced', 'yellow', 'The only legal move', [circle(to, 'yellow')])
 
+  // Kings and pawns only: say which pawns the king is walking towards.
+  if (mv.piece === 'k' && !mv.captured && after.board().flat().every((p) => !p || p.type === 'k' || p.type === 'p')) {
+    const steps = (a: Square, b: Square) =>
+      Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])))
+    const nearer = (side: Color) => pieces(after, side).filter((p) => p.type === 'p' && steps(to, p.square) < steps(mv.from, p.square))
+      .sort((a, b) => steps(to, a.square) - steps(to, b.square))[0]
+    const [own, enemy] = [nearer(you), nearer(them)]
+    if (own && enemy) {
+      add('king-walk', 'blue', 'Closer to both pawns', [arrow(to, own.square, 'blue'), arrow(to, enemy.square, 'blue')])
+    } else if (own) add('king-walk', 'blue', 'Closer to your pawn', [arrow(to, own.square, 'blue')])
+    else if (enemy) add('king-walk', 'red', 'Chases their pawn', [arrow(to, enemy.square, 'red')])
+  }
+
   if (found.length === 0) {
     const ahead = (sq: Square) => (you === 'w' ? Number(sq[1]) : 9 - Number(sq[1]))
     const covers = allSquares().filter((sq) => attacks(after, to, you, sq) && !attacks(before, mv.from, you, sq) && after.get(sq)?.color !== you && ahead(sq) >= 4)
@@ -448,7 +461,7 @@ export function pointersFor(fen: string, san: string, opts: PointerOptions = {})
 
 const ORDER: PointerKind[] = [
   'mate', 'promote', 'discovered', 'skewer', 'fork', 'check', 'threat-mate', 'offer', 'pin', 'forced', 'take', 'weak-point', 'hit', 'pile',
-  'castle', 'block', 'unpin', 'escape', 'guard', 'open', 'long-diagonal', 'back-up', 'file', 'shut-in', 'castle-ready',
+  'castle', 'block', 'unpin', 'escape', 'guard', 'king-walk', 'open', 'long-diagonal', 'back-up', 'file', 'shut-in', 'castle-ready',
   'centre', 'stops', 'covers',
 ]
 const RANK = Object.fromEntries(ORDER.map((k, i) => [k, i])) as Record<PointerKind, number>

@@ -4,8 +4,8 @@
  *   KNOWN      named positions where the right pointer is not in doubt
  *   COVERAGE   every move of every opening line points at something
  *   SHAPES     attack arrows start on the mover's piece and land on an enemy
- *   PATTERNS   every example is legal, and the hand-added classics are the
- *              engine's own first move with the result they promise
+ *   PATTERNS   every example is legal, and in every position we built
+ *              ourselves the first move does what it promises, and no other does
  */
 
 import { Chess, type Square } from 'chess.js'
@@ -59,6 +59,9 @@ function checkMove(where: string, fen: string, san: string, tookOn?: string) {
   return read
 }
 
+const walk = pointersFor('7K/8/k1P5/7p/8/8/8/8 w - - 0 1', 'Kg7')!.pointers.map((p) => p.text)
+if (!walk.includes('Closer to both pawns')) problems.push(`Reti king walk: got ${walk.join(', ')}`)
+
 let moves = 0
 for (const { opening, line } of allLines()) {
   const b = new Chess()
@@ -72,7 +75,7 @@ for (const { opening, line } of allLines()) {
 }
 
 const sets = examples as Record<string, { i: string; f: string; l: string[] }[]>
-const classics: { where: string; f: string; l: string[]; draw: boolean }[] = []
+const classics: { where: string; f: string; l: string[] }[] = []
 let positions = 0
 for (const p of PATTERNS) {
   const set = sets[p.id] ?? []
@@ -90,21 +93,20 @@ for (const p of PATTERNS) {
     } catch {
       problems.push(`pattern ${p.id}/${ex.i} has an illegal move`)
     }
-    if (ex.i.startsWith('classic')) classics.push({ where: ex.i, f: ex.f, l: ex.l, draw: p.id === 'eg-reti' })
+    if (/^(classic|made)-/.test(ex.i)) classics.push({ where: ex.i, f: ex.f, l: ex.l })
   }
 }
 
 const engine = new NodeEngine()
 for (const c of classics) {
-  const b = new Chess(c.f)
-  const u = c.l[0]!
-  b.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
-  const cp = -lineScore((await engine.analyse(b.fen(), { depth: 20 })).lines[0]!)
-  const good = c.draw ? Math.abs(cp) < 60 : cp > 250
-  console.log(`  ${good ? '✓' : '✗'} ${c.where} ${cp}cp`)
-  if (!good) problems.push(`${c.where} does not do what it says (${cp}cp)`)
+  await engine.newGame()
+  const [best, second] = (await engine.analyse(c.f, { depth: 20, multipv: 2 })).lines
+  const [cp, next] = [lineScore(best!), lineScore(second!)]
+  const good = best!.pv[0] === c.l[0] && ((cp > 250 && next < 150) || (Math.abs(cp) < 60 && next < -250))
+  if (!good) problems.push(`${c.where}: ${c.l[0]} should be the only move, engine says ${best!.pv[0]} ${cp}cp, then ${second!.pv[0]} ${next}cp`)
 }
 
+console.log(`${classics.length} built positions checked`)
 console.log(`${moves} opening moves, ${PATTERNS.length} patterns, ${positions} positions`)
 if (problems.length > 0) {
   console.log(`\n✗ ${problems.length} problems\n  ${problems.slice(0, 40).join('\n  ')}`)

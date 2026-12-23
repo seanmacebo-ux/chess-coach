@@ -1,0 +1,101 @@
+[
+ {
+  "i": "made-underpromote-2-1",
+  "f": "8/2P1q3/1kpp4/8/3K2P1/8/5P2/8 w - - 0 1",
+  "l": [
+   "c7c8n",
+   "b6a6",
+   "c8e7"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-2",
+  "f": "1k6/8/4p3/2p5/8/3Q4/K1p5/8 b - - 0 1",
+  "l": [
+   "c2c1n",
+   "a2b2",
+   "c1d3"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-3",
+  "f": "8/1P6/k1q5/8/7P/8/1K6/8 w - - 0 1",
+  "l": [
+   "b7b8n",
+   "a6b5",
+   "b8c6"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-4",
+  "f": "8/p7/1k3p2/2p5/8/6Q1/2P2K1p/8 b - - 0 1",
+  "l": [
+   "h2h1n",
+   "f2f3",
+   "h1g3"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-5",
+  "f": "8/2q1P1k1/8/8/7K/8/P7/8 w - - 0 1",
+  "l": [
+   "e7e8n",
+   "g7g6",
+   "e8c7"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-6",
+  "f": "8/8/8/3k2p1/8/4Q3/1K1p4/8 b - - 0 1",
+  "l": [
+   "d2d1n",
+   "b2c2",
+   "d1e3"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-7",
+  "f": "2K5/6P1/5q1k/3p1p2/3P4/3P4/5P2/8 w - - 0 1",
+  "l": [
+   "g7g8n",
+   "h6g5",
+   "g8f6"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-8",
+  "f": "8/3k4/8/1p6/8/6Q1/3K1p2/8 b - - 0 1",
+  "l": [
+   "f2f1n",
+   "d2c1",
+   "f1g3"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-9",
+  "f": "8/4P1q1/5k2/8/8/2K5/5P2/8 w - - 0 1",
+  "l": [
+   "e7e8n",
+   "f6f7",
+   "e8g7"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-10",
+  "f": "8/4k3/8/6p1/8/4P3/3Q1p1K/8 b - - 0 1",
+  "l": [
+   "f2f1n",
+   "h2h1",
+   "f1d2"
+  ]
+ },
+ {
+  "i": "made-underpromote-2-11",
+  "f": "8/P1k2K2/1qp5/8/8/7P/3P4/8 w - - 0 1",
+  "l": [
+   "a7a8n",
+   "c7d6",
+   "a8b6"
+  ]
+ }
+]

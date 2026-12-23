@@ -15,6 +15,7 @@ import { Chess } from 'chess.js'
 import type { Key } from 'chessground/types'
 
 import { Board } from './ui/Board'
+import { puzzleThemes, type Tier } from './coach/tiers'
 import { LiveRater, type RatedMove } from './coach/live'
 import { RATING_LABEL, RATING_MEANING } from './coach/report'
 import { Daily } from './ui/screens/Daily'
@@ -234,14 +235,14 @@ export default function App() {
    * Kept separate so training a category never overwrites the daily session —
    * you can drill forks for ten minutes and still have Today waiting.
    */
-  const [drill, setDrill] = useState<{ puzzles: Puzzle[]; label: string } | null>(null)
+  const [drill, setDrill] = useState<{ puzzles: Puzzle[]; label: string; tierId?: string } | null>(null)
   const [scan, setScan] = useState<ScanQuestion[] | null>(null)
   const [threat, setThreat] = useState<ThreatQuestion[] | null>(null)
   const [candidates, setCandidates] = useState<CandidateQuestion[] | null>(null)
   /** Engine-backed drills take seconds to build, so the wait is shown. */
   const [building, setBuilding] = useState<{ done: number; total: number } | null>(null)
 
-  const trainCategory = useCallback(async (motifs: string[], label: string) => {
+  const trainCategory = useCallback(async (motifs: string[], label: string, tierId?: string) => {
     const seen = new Set((await db.puzzleAttempts.toArray()).map((r) => r.puzzleId))
     const puzzles = await pickPuzzles({
       // Your TACTICS rating, not the one that moves when you beat a bot.
@@ -255,9 +256,15 @@ export default function App() {
       setResult(`No ${label.toLowerCase()} puzzles left at your level — try another category.`)
       return
     }
-    setDrill({ puzzles, label })
+    setDrill({ puzzles, label, ...(tierId ? { tierId } : {}) })
     setTab('puzzles')
   }, [])
+
+  /** Same drill, but it counts towards that level on the ladder. */
+  const trainTier = useCallback(
+    (tier: Tier) => void trainCategory(puzzleThemes(tier), tier.name, tier.id),
+    [trainCategory],
+  )
 
   const playEndgame = useCallback((p: EndgamePosition) => {
     setEndgame(p)
@@ -379,7 +386,7 @@ export default function App() {
           <PuzzleRunner
             key={`drill-${drill.label}-${drill.puzzles[0]!.id}`}
             puzzles={drill.puzzles}
-            tierId={null}
+            tierId={drill.tierId ?? null}
             onDone={({ solved, total, points }) => {
               setResult(`${drill.label}: ${solved} of ${total} — ${points} points.`)
               setDrill(null)
@@ -548,6 +555,7 @@ export default function App() {
         <Learn
           key={`l-${tab}`}
           onTrainCategory={trainCategory}
+          onTrainTier={trainTier}
           onPlayEndgame={playEndgame}
           onPlayPositional={playPositional}
           onStartScan={startScan}

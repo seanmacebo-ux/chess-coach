@@ -283,7 +283,7 @@ export function Daily({ onStartGame, onStartPuzzles }: DailyProps) {
                   <div
                     key={t.tier.id}
                     className={'brick' + (t.cleared ? ' done' : '')}
-                    title={`${t.tier.name} — ${t.solved}/${t.tier.clear.solved}`}
+                    title={`${t.tier.name}: ${t.recentCorrect} of ${t.need} right`}
                   >
                     <i style={{ width: `${Math.round(t.progress * 100)}%` }} />
                     <span>{t.tier.name}</span>

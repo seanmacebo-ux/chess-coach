@@ -233,13 +233,8 @@ export async function buildProgress(rating: number): Promise<ProgressReport> {
   const steps: string[] = []
   const active = statuses.find((s) => s.inBand && !s.cleared)
   if (active) {
-    const need = Math.max(0, active.tier.clear.solved - active.solved)
-    const accNow = Math.round(active.accuracy * 100)
-    const accNeed = Math.round(active.tier.clear.accuracy * 100)
     steps.push(
-      need > 0
-        ? `Clear "${active.tier.name}": solve ${need} more (${active.solved}/${active.tier.clear.solved} done, accuracy ${accNow}% — needs ${accNeed}%).`
-        : `Clear "${active.tier.name}": the count is done, accuracy is ${accNow}% and needs ${accNeed}% — solve a few clean to lift it.`,
+      `Clear "${active.tier.name}": get ${active.need} right out of your last ${active.tier.clear.solved}. You have ${active.recentCorrect}.`,
     )
   }
   const nextLocked = statuses

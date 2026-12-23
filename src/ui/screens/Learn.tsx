@@ -43,7 +43,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { PILLARS, tiersFor, type Pillar } from '../../coach/tiers'
+import { PILLARS, tiersFor, type Pillar, type Tier } from '../../coach/tiers'
 import { db } from '../../data/db'
 import {
   progress as repertoireProgress,
@@ -115,6 +115,7 @@ function contentsOf(key: SectionKey, lessonsAtLevel: number, dueLines = 0): stri
 export interface LearnProps {
   /** Launch a puzzle set built from these motifs. */
   onTrainCategory: (motifs: string[], label: string) => void
+  onTrainTier: (tier: Tier) => void
   /** Jump to the endgame play-out for this position. */
   onPlayEndgame: (position: EndgamePosition) => void
   /** Jump to the coached positional play-out for this position. */
@@ -129,6 +130,7 @@ export interface LearnProps {
 
 export function Learn({
   onTrainCategory,
+  onTrainTier,
   onPlayEndgame,
   onPlayPositional,
   onStartScan,
@@ -278,7 +280,7 @@ export function Learn({
 
       {/* The wall. A primary element of the section, not a footnote under the
           drills — it is the answer to "what have I done and what is left". */}
-      {isPillar && <Ladder tiers={tiersFor(view as Pillar)} byId={byId} rating={rating} />}
+      {isPillar && <Ladder tiers={tiersFor(view as Pillar)} byId={byId} rating={rating} onTrain={onTrainTier} />}
     </div>
   )
 }
