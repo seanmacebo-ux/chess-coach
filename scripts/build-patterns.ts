@@ -12,9 +12,20 @@ import { Chess, type Move } from 'chess.js'
 import { pointersFor, type PointerKind } from '../src/coach/pointers'
 import { PATTERNS } from '../src/content/patterns'
 import { hydrate, type RawPuzzle } from '../src/data/puzzles'
+import { levelOf } from '../src/coach/levels'
+import { features, loadModel, rate } from './lib/difficulty'
+import { NodeEngine } from './lib/engine-node'
 
 const BANDS = [600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200]
+/** Built positions top a set up to this many. */
 const PER_PATTERN = 12
+/** Ratings to aim for, five a level, so each position is a small step up from the last. */
+const AIM = [
+  [600, 640, 680, 720, 760],
+  [800, 860, 920, 980, 1030],
+  [1080, 1150, 1220, 1290, 1370],
+  [1430, 1530, 1630, 1750, 1880],
+]
 
 /** `kinds` is worked out on first use; most positions are ruled out by theme alone. */
 interface Step { move: Move; readonly kinds: Set<PointerKind>; before: Chess }
@@ -33,7 +44,7 @@ function candidates(): Candidate[] {
     const raws = JSON.parse(readFileSync(`public/puzzles/band-${band}.json`, 'utf8')) as RawPuzzle[]
     for (const raw of raws) {
       const p = hydrate(raw)
-      if (!p || p.solution.length > 3 || p.pieces > 24) continue
+      if (!p || p.solution.length > (p.rating < 1050 ? 3 : 4) || p.pieces > (p.rating < 1050 ? 24 : 28)) continue
       const board = new Chess(p.fen)
       const steps: Step[] = []
       let tookOn: string | undefined
@@ -175,23 +186,47 @@ function fromGames(id: string): Example[] {
     .map(({ i, f, l, s, g }) => ({ i, f, l, ...(s ? { s } : {}), g }))
 }
 
+const cost = (c: Candidate) => c.pieces * 12 + c.steps.length * 25
+
+/** Easy ones are the clearest boards going. After that, the rating climbs in even steps. */
+function climb(from: Candidate[]): Candidate[] {
+  return AIM.flatMap((aims, level) => {
+    const here = from.filter((c) => levelOf(c.rating) === level)
+    if (level === 0) return here.sort((a, b) => a.rating + cost(a) - b.rating - cost(b)).slice(0, aims.length)
+    const got: Candidate[] = []
+    for (const aim of aims) {
+      const best = here.filter((c) => !got.includes(c))
+        .sort((a, b) => Math.abs(a.rating - aim) * 2 + cost(a) - Math.abs(b.rating - aim) * 2 - cost(b))[0]
+      if (best) got.push(best)
+    }
+    return got.sort((a, b) => a.rating - b.rating)
+  })
+}
+
 const pool = candidates()
+const engine = new NodeEngine()
+await engine.init()
+const model = loadModel()
 const used = new Set<string>()
 const out: Record<string, Example[]> = {}
-for (const p of PATTERNS) {
-  const rule = RULES[p.id]
+// Patterns with the fewest puzzles choose first.
+const turns = PATTERNS.map((p) => ({ p, hits: RULES[p.id] ? pool.filter(RULES[p.id]!) : [] })).sort((a, b) => a.hits.length - b.hits.length)
+for (const { p, hits } of turns) {
   const classics: Example[] = (CLASSICS[p.id] ?? []).map((c) => ({ i: c.id, f: c.fen, l: c.line }))
-  const picked = rule
-    ? pool.filter((c) => !used.has(c.id) && rule(c))
-        .sort((a, b) => (a.rating + a.pieces * 12 + a.steps.length * 25) - (b.rating + b.pieces * 12 + b.steps.length * 25))
-        .slice(0, PER_PATTERN - classics.length)
-        .sort((a, b) => a.rating - b.rating)
-    : []
+  const picked = climb(hits.filter((c) => !used.has(c.id)))
   picked.forEach((c) => used.add(c.id))
   const real: Example[] = picked.map((c) => ({ i: c.id, f: c.fen, l: c.line, r: c.rating, ...(c.setup ? { s: c.setup } : {}) }))
-  const extra = made(p.id, classics).slice(0, PER_PATTERN - classics.length - real.length)
-  out[p.id] = [...classics, ...extra, ...real, ...fromGames(p.id)]
+  const extra = made(p.id, classics).slice(0, Math.max(0, PER_PATTERN - classics.length - real.length))
+  const unrated = [...classics, ...extra, ...fromGames(p.id)]
+  for (const x of unrated) x.r = rate(model, await features(engine, x.f, x.l))
+  const set = [...unrated, ...real]
+  // Keep the easy ones in their order: clearest board first. Everything else by how hard it is.
+  const place = new Map(real.map((x, n) => [x.i, n]))
+  if (set.length === 0) continue
+  out[p.id] = set.sort((a, b) => levelOf(a.r!) - levelOf(b.r!) || (levelOf(a.r!) === 0 && place.has(a.i) && place.has(b.i) ? place.get(a.i)! - place.get(b.i)! : a.r! - b.r!))
 }
-writeFileSync('src/content/patterns.json', JSON.stringify(out))
-for (const p of PATTERNS) console.log(`${p.group.padEnd(9)} ${p.id.padEnd(18)} ${String(out[p.id]!.length).padStart(2)}  ${out[p.id]!.map((x) => x.r ?? x.i.split('-')[0]).join(' ')}`)
-console.log(`${PATTERNS.length} patterns, ${Object.values(out).flat().length} positions`)
+const sorted = Object.fromEntries(PATTERNS.filter((p) => out[p.id]).map((p) => [p.id, out[p.id]!]))
+writeFileSync('src/content/patterns.json', JSON.stringify(sorted))
+for (const [id, set] of Object.entries(sorted)) console.log(`${id.padEnd(18)} ${String(set.length).padStart(2)}  ${[0, 1, 2, 3].map((n) => set.filter((x) => levelOf(x.r!) === n).length).join('/')}  ${set.map((x) => x.r).join(' ')}`)
+console.log(`${Object.keys(sorted).length} patterns, ${Object.values(sorted).flat().length} positions`)
+process.exit(0)

@@ -21,7 +21,7 @@ export interface Pattern {
 }
 
 export const GROUPS: { id: PatternGroup; name: string; blurb: string }[] = [
-  { id: 'shape', name: 'Mates by picture', blurb: 'From Polgár’s book.' },
+  { id: 'shape', name: 'Mates by picture', blurb: 'Polgár’s book, plus real games.' },
   { id: 'material', name: 'Win material', blurb: 'One move, two problems.' },
   { id: 'endgame', name: 'Endgame tactics', blurb: 'Few pieces left, tricks everywhere.' },
   { id: 'only-move', name: 'Only one move works', blurb: 'Polgár’s endgames.' },

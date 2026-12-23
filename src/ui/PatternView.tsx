@@ -2,7 +2,8 @@
  * One tactic, over and over, on real positions.
  *
  * The first position draws the move for you. After that you find it, and the
- * board points at why it works once you have played it.
+ * board points at why it works once you have played it. Sets run easy to hard:
+ * three clean finds moves you up, two misses in a row brings you back down.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -14,6 +15,7 @@ import { uciArrow } from './arrows'
 import { PointerTags, usePointers } from './PointerTags'
 import { pointersFor, type Pointer } from '../coach/pointers'
 import { matePointers } from '../coach/mates'
+import { LEVEL_NAMES, levelsIn, nextAt, passed, startAt } from '../coach/levels'
 import type { Pattern } from '../content/patterns'
 import { recordPattern, type PatternExample } from '../data/patterns'
 
@@ -35,10 +37,9 @@ export function PatternView({
   solved: Set<string>
   onExit: () => void
 }) {
-  const firstUnsolved = examples.findIndex((e) => !solved.has(e.i))
-  const [index, setIndex] = useState(solved.size === 0 ? 0 : Math.max(0, firstUnsolved))
+  const [index, setIndex] = useState(() => startAt(examples, solved))
   const example = examples[index]!
-  const guided = index === 0 && !solved.has(example.i)
+  const guided = index === 0 && solved.size === 0
 
   const board = useRef(new Chess(example.f))
   const [fen, setFen] = useState(example.f)
@@ -49,7 +50,9 @@ export function PatternView({
   const [played, setPlayed] = useState<string | null>(null)
   const [misses, setMisses] = useState(0)
   const [help, setHelp] = useState(false)
-  const [doneHere, setDoneHere] = useState<Set<string>>(new Set())
+  const [cleanHere, setCleanHere] = useState<ReadonlySet<string>>(new Set())
+  const [triedHere, setTriedHere] = useState<ReadonlySet<string>>(new Set())
+  const [missRun, setMissRun] = useState(0)
   const tookOn = useRef<string | undefined>(undefined)
   const timer = useRef<number | undefined>(undefined)
   const started = useRef(Date.now())
@@ -111,8 +114,11 @@ export function PatternView({
 
   const finish = useCallback(() => {
     setPhase('done')
-    setDoneHere((s) => new Set(s).add(example.i))
+    // The first one is a demonstration, so it counts neither way.
     if (!guided) {
+      const clean = misses === 0 && !help
+      ;(clean ? setCleanHere : setTriedHere)((s) => new Set(s).add(example.i))
+      setMissRun((n) => (clean ? 0 : n + 1))
       void recordPattern({
         patternId: pattern.id, example, motif: pattern.motif, misses, helped: help,
         ms: Date.now() - started.current,
@@ -157,7 +163,16 @@ export function PatternView({
   }
 
   const yourMoves = Math.ceil(example.l.length / 2)
-  const isLast = index >= examples.length - 1
+  const found = useMemo(() => new Set([...solved, ...cleanHere]), [solved, cleanHere])
+  const levels = useMemo(() => levelsIn(examples), [examples])
+  const here = levels.find((l) => l.at.includes(index))!
+  const next = nextAt(examples, index, guided ? new Set([...found, example.i]) : found, missRun)
+  const go = (to: number, move?: 'up' | 'down' | 'on') => {
+    if (move === 'down') setMissRun(0)
+    if (to === index) reset()
+    else setIndex(to)
+  }
+  const nextLevel = next && levels.find((l) => l.at.includes(next.index))!.level
   const board_ = new Chess(fen)
 
   return (
@@ -218,30 +233,48 @@ export function PatternView({
         <button className="chip" onClick={reset} disabled={phase === 'yours' && step === 0}>
           Again
         </button>
-        {phase === 'done' && !isLast ? (
-          <button className="chip solid walk-next" onClick={() => setIndex(index + 1)}>
-            {guided ? 'Now you find one ▸' : 'Next ▸'}
+        {phase === 'done' && next ? (
+          <button className="chip solid walk-next" onClick={() => go(next.index, next.move)}>
+            {guided ? 'Now you find one ▸' : next.move === 'up' ? `Level up: ${LEVEL_NAMES[nextLevel!]} ▸` : next.move === 'down' ? 'Try an easier one ▸' : 'Next ▸'}
           </button>
         ) : phase === 'done' ? (
           <button className="chip solid walk-next" onClick={onExit}>
             Set finished ▸
           </button>
         ) : (
-          <button className="chip walk-next" onClick={() => setIndex(isLast ? 0 : index + 1)}>
+          <button className="chip walk-next" onClick={() => go(here.at.find((i) => i > index) ?? levels.find((l) => l.level > here.level)?.at[0] ?? 0)}>
             Skip
           </button>
         )}
       </div>
 
-      <div className="pdots" aria-label={`Position ${index + 1} of ${examples.length}`}>
-        {examples.map((e, i) => (
-          <button
-            key={e.i}
-            className={'pdot' + (i === index ? ' on' : '') + (solved.has(e.i) || doneHere.has(e.i) ? ' done' : '')}
-            onClick={() => setIndex(i)}
-            aria-label={`Position ${i + 1}`}
-          />
-        ))}
+      {levels.length > 1 && (
+        <div className="level-tabs" role="tablist" aria-label="Level">
+          {levels.map((l) => (
+            <button
+              key={l.level}
+              role="tab"
+              aria-selected={l === here}
+              className={'level-tab' + (passed(examples, l.at, found) ? ' passed' : '')}
+              onClick={() => go(l.at.find((i) => !found.has(examples[i]!.i)) ?? l.at[0]!)}
+            >
+              {LEVEL_NAMES[l.level]}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="pdots" aria-label={`Position ${here.at.indexOf(index) + 1} of ${here.at.length}`}>
+        {here.at.map((i, n) => {
+          const id = examples[i]!.i
+          return (
+            <button
+              key={id}
+              className={'pdot' + (i === index ? ' on' : '') + (found.has(id) ? ' done' : triedHere.has(id) ? ' tried' : '')}
+              onClick={() => go(i)}
+              aria-label={`Position ${n + 1}`}
+            />
+          )
+        })}
       </div>
     </div>
   )

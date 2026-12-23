@@ -1,15 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { GROUPS, PATTERNS, type PatternGroup } from '../../content/patterns'
 import { loadPatterns, solvedByPattern, type PatternExample } from '../../data/patterns'
-import { Chess } from 'chess.js'
-import type { Square } from 'chess.js'
-import { matePointers } from '../../coach/mates'
-import type { Mark } from '../../coach/ideas'
+import { LEVEL_NAMES, levelsIn, passed } from '../../coach/levels'
+import { pictureOf, type Picture } from '../../coach/picture'
 import { MiniBoard } from '../MiniBoard'
 import { PatternView } from '../PatternView'
-
-/** Groups whose cards carry a picture. */
-const PICTURED: PatternGroup[] = ['shape', 'only-move']
 
 export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
   const [examples, setExamples] = useState<Record<string, PatternExample[]>>({})
@@ -31,6 +26,18 @@ export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
       cancelled = true
     }
   }, [openId])
+
+  // The first position of a set shows you its move anyway, so its picture spoils nothing.
+  const pictures = useMemo(() => {
+    const out: Record<string, Picture> = {}
+    for (const p of PATTERNS) {
+      const first = examples[p.id]?.[0]
+      if (first && (!groups || groups.includes(p.group))) out[p.id] = pictureOf(p.id, first)
+    }
+    return out
+    // The groups are fixed for as long as this screen is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examples])
 
   const open = PATTERNS.find((p) => p.id === openId)
   const set = open ? examples[open.id] : undefined
@@ -55,15 +62,19 @@ export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
           </div>
           <div className="op-grid">
             {PATTERNS.filter((p) => p.group === g.id).map((p) => {
-              const total = examples[p.id]?.length ?? 0
-              const done = Math.min(solved.get(p.id)?.size ?? 0, total)
+              const set = examples[p.id] ?? []
+              const total = set.length
+              const found = solved.get(p.id) ?? new Set<string>()
+              const done = set.filter((e) => found.has(e.i)).length
+              const at = levelsIn(set).find((l) => !passed(set, l.at, found))
+              const picture = pictures[p.id]
               return (
                 <button key={p.id} className="op-card" onClick={() => setOpenId(p.id)}>
-                  {PICTURED.includes(g.id) && examples[p.id]?.[0] && <Picture example={examples[p.id]![0]!} />}
+                  {picture && <MiniBoard {...picture} />}
                   <span className="op-name">{p.name}</span>
                   <span className="op-meta">{p.idea}</span>
                   <span className="op-meta">
-                    {done > 0 ? `${done} of ${total} found` : `${total} ${total === 1 ? 'position' : 'positions'}`}
+                    {done > 0 ? `${done} of ${total} · ${at ? LEVEL_NAMES[at.level] : 'all levels passed'}` : `${total} positions`}
                   </span>
                   {total > 0 && (
                     <span className="op-bar" aria-hidden="true">
@@ -79,24 +90,4 @@ export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
       ))}
     </>
   )
-}
-
-/** The finished mate with its arrows, or an endgame with its one move. It is the
- *  first position of the set, which shows you the answer anyway. */
-function Picture({ example }: { example: PatternExample }) {
-  const board = new Chess(example.f)
-  const [first] = example.l
-  if (example.e && first) {
-    const marks: Mark[] = [{ brush: 'green', from: first.slice(0, 2) as Square, to: first.slice(2, 4) as Square, imagined: false }]
-    return <MiniBoard fen={example.f} marks={marks} flipped={board.turn() === 'b'} />
-  }
-  const flipped = board.turn() === 'b'
-  for (const u of example.l) board.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
-  const marks = matePointers(board.fen()).flatMap((p) => p.shapes).map((s): Mark => ({
-    brush: s.brush as Mark['brush'],
-    from: s.orig as Square,
-    ...(s.dest ? { to: s.dest as Square } : {}),
-    imagined: false,
-  }))
-  return <MiniBoard fen={board.fen()} marks={marks} flipped={flipped} />
 }

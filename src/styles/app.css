@@ -6311,3 +6311,30 @@ button.act-cell.on {
   padding: var(--s1) var(--s2);
   font-size: var(--t-small);
 }
+.level-tabs {
+  display: flex;
+  justify-content: center;
+  gap: var(--s1);
+  margin-top: var(--s2);
+}
+.level-tab {
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.level-tab.passed {
+  border-color: var(--accent);
+}
+.level-tab[aria-selected='true'] {
+  background: var(--surface-hi);
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+.pdot.tried::before {
+  background: var(--warn);
+  border-color: var(--warn);
+}

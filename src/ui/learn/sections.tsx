@@ -102,7 +102,7 @@ export function TacticsSection({
 
   return (
     <div className="stack">
-      <p className="lede">One idea at a time. The first position shows you, then you find the rest.</p>
+      <p className="lede">One idea at a time, easy to hard. Find 3 without help and you move up. In the pictures, green is your move and yellow is their answer.</p>
       <PatternLibrary />
 
       <h3 className="sect">Go deeper</h3>

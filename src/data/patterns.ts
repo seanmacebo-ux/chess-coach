@@ -1,3 +1,4 @@
+import { levelOf } from '../coach/levels'
 import { db } from './db'
 
 export interface PatternExample {
@@ -7,6 +8,7 @@ export interface PatternExample {
   f: string
   /** The line in UCI, you first, replies in between. */
   l: string[]
+  /** How hard: the puzzle's own rating, or our estimate when nobody rated it. */
   r?: number
   /** The move that led here, so the board can show what just happened. */
   s?: string
@@ -20,7 +22,9 @@ export async function loadPatterns(): Promise<Record<string, PatternExample[]>> 
   const [own, polgar] = (await Promise.all([import('../content/patterns.json'), import('../content/polgar.json')]))
     .map((m) => m.default as Record<string, PatternExample[]>) as [Record<string, PatternExample[]>, Record<string, PatternExample[]>]
   const all = { ...own }
-  for (const [id, set] of Object.entries(polgar)) all[id] = [...(all[id] ?? []), ...set]
+  for (const [id, set] of Object.entries(polgar)) {
+    all[id] = [...(all[id] ?? []), ...set].sort((a, b) => levelOf(a.r ?? 0) - levelOf(b.r ?? 0))
+  }
   return all
 }
 
