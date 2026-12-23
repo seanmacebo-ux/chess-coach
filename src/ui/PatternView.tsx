@@ -177,6 +177,8 @@ export function PatternView({
         onMove={onMove}
       />
 
+      {example.g && <div className="from-game">From {example.g}</div>}
+
       <div className={'coach walk' + (phase === 'wrong' ? ' wrong' : phase === 'done' ? ' done' : '')}>
         <div className="coach-role">
           {phase === 'done'

@@ -133,7 +133,7 @@ const CLASSICS: Record<string, { id: string; fen: string; line: string[] }[]> = 
   ],
 }
 
-interface Example { i: string; f: string; l: string[]; r?: number; s?: string }
+interface Example { i: string; f: string; l: string[]; r?: number; s?: string; g?: string }
 
 /** A line with its colour and its left and right taken out, to spot repeats. */
 function shapeOf(line: string[]): string {
@@ -158,6 +158,23 @@ function made(id: string, taken: Example[]): Example[] {
     .filter((x) => !shapes.has(shapeOf(x.l)) && shapes.add(shapeOf(x.l)))
 }
 
+const PER_GAMES = 5
+/** Positions from mine-patterns.ts, simplest first, one per game. */
+function fromGames(id: string): Example[] {
+  if (!existsSync('scripts/made')) return []
+  const names = new Set<string>()
+  const cost = (x: Example) => x.f.split(' ')[0]!.replace(/[\d/]/g, '').length + x.l.length * 4
+  return readdirSync('scripts/made')
+    .filter((f) => f.startsWith('games.'))
+    .sort()
+    .flatMap((f) => JSON.parse(readFileSync(`scripts/made/${f}`, 'utf8')) as (Example & { p: string })[])
+    .filter((x) => x.p === id)
+    .sort((a, b) => cost(a) - cost(b))
+    .filter((x) => !names.has(x.g!) && names.add(x.g!))
+    .slice(0, PER_GAMES)
+    .map(({ i, f, l, s, g }) => ({ i, f, l, ...(s ? { s } : {}), g }))
+}
+
 const pool = candidates()
 const used = new Set<string>()
 const out: Record<string, Example[]> = {}
@@ -173,7 +190,7 @@ for (const p of PATTERNS) {
   picked.forEach((c) => used.add(c.id))
   const real: Example[] = picked.map((c) => ({ i: c.id, f: c.fen, l: c.line, r: c.rating, ...(c.setup ? { s: c.setup } : {}) }))
   const extra = made(p.id, classics).slice(0, PER_PATTERN - classics.length - real.length)
-  out[p.id] = [...classics, ...extra, ...real]
+  out[p.id] = [...classics, ...extra, ...real, ...fromGames(p.id)]
 }
 writeFileSync('src/content/patterns.json', JSON.stringify(out))
 for (const p of PATTERNS) console.log(`${p.group.padEnd(9)} ${p.id.padEnd(18)} ${String(out[p.id]!.length).padStart(2)}  ${out[p.id]!.map((x) => x.r ?? x.i.split('-')[0]).join(' ')}`)

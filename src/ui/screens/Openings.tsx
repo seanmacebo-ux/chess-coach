@@ -36,6 +36,7 @@ import {
 import { Playground } from '../Playground'
 import { OpeningTrainer } from '../OpeningTrainer'
 import { LineWalk } from '../LineWalk'
+import { BookGames, type OpenGame } from '../BookGames'
 import { firstSentence } from '../PointerTags'
 import { MiddlegameTrainer } from '../MiddlegameTrainer'
 import { plansForOpening } from '../../content/middlegame'
@@ -301,6 +302,7 @@ function OpeningDetail({
   const [lineId, setLineId] = useState(mainLine(opening).id)
   const [training, setTraining] = useState(false)
   const [watching, setWatching] = useState(false)
+  const [game, setGame] = useState<OpenGame | null>(null)
   const [planId, setPlanId] = useState<string | null>(null)
   const line = opening.lines.find((l) => l.id === lineId) ?? mainLine(opening)
   /*
@@ -322,6 +324,18 @@ function OpeningDetail({
   const plan = planId ? plans.find((p) => p.id === planId) : null
   if (plan) {
     return <MiddlegameTrainer plan={plan} rating={rating} onExit={() => setPlanId(null)} />
+  }
+
+  if (game) {
+    return (
+      <LineWalk
+        line={{ ...line, moves: game.moves, next: [], blunder: undefined, when: game.title }}
+        side={opening.side}
+        title={game.title}
+        played={game}
+        onExit={() => setGame(null)}
+      />
+    )
   }
 
   if (watching) {
@@ -442,6 +456,8 @@ function OpeningDetail({
           </span>
         </button>
       ))}
+
+      <BookGames lineKey={`${opening.id}/${line.id}`} side={opening.side} onOpen={setGame} />
 
       <div className="line-brief">
         <div className={`eval-badge ${badge.tone}`}>{badge.text}</div>

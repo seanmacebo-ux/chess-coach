@@ -10,6 +10,8 @@ export interface PatternExample {
   r?: number
   /** The move that led here, so the board can show what just happened. */
   s?: string
+  /** The game it was played in, for positions out of the books. */
+  g?: string
 }
 
 export async function loadPatterns(): Promise<Record<string, PatternExample[]>> {

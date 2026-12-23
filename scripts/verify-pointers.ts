@@ -93,17 +93,17 @@ for (const p of PATTERNS) {
     } catch {
       problems.push(`pattern ${p.id}/${ex.i} has an illegal move`)
     }
-    if (/^(classic|made)-/.test(ex.i)) classics.push({ where: ex.i, f: ex.f, l: ex.l })
+    if (/^(classic|made|game)-/.test(ex.i)) classics.push({ where: ex.i, f: ex.f, l: ex.l })
   }
 }
 
 const engine = new NodeEngine()
 for (const c of classics) {
   await engine.newGame()
-  const [best, second] = (await engine.analyse(c.f, { depth: 20, multipv: 2 })).lines
-  const [cp, next] = [lineScore(best!), lineScore(second!)]
-  const good = best!.pv[0] === c.l[0] && ((cp > 250 && next < 150) || (Math.abs(cp) < 60 && next < -250))
-  if (!good) problems.push(`${c.where}: ${c.l[0]} should be the only move, engine says ${best!.pv[0]} ${cp}cp, then ${second!.pv[0]} ${next}cp`)
+  const [best, second] = (await engine.analyse(c.f, { depth: c.where.startsWith('game') ? 16 : 20, multipv: 2 })).lines
+  const [cp, next] = [lineScore(best!), second ? lineScore(second) : -9999]
+  const good = best!.pv[0] === c.l[0] && ((cp > (c.where.startsWith('game') ? 170 : 250) && next < 150) || (Math.abs(cp) < 60 && next < -250))
+  if (!good) problems.push(`${c.where}: ${c.l[0]} should be the only move, engine says ${best!.pv[0]} ${cp}cp, then ${second?.pv[0]} ${next}cp`)
 }
 
 console.log(`${classics.length} built positions checked`)

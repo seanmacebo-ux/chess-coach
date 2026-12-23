@@ -1,0 +1,50 @@
+[
+ {
+  "p": "other-fork",
+  "i": "game-3-1",
+  "f": "4r2k/5Qpp/p2p4/1p6/8/2Pn4/PP4PP/4rRK1 b - - 2 35",
+  "l": [
+   "e1f1",
+   "f7f1",
+   "e8e1",
+   "f1e1",
+   "d3e1"
+  ],
+  "s": "h1g1",
+  "g": "Khasin v Tal, 1956"
+ },
+ {
+  "p": "eg-pin",
+  "i": "game-3-2",
+  "f": "4r2k/6pp/p2p4/1p6/8/2Pn4/PP4PP/5QK1 b - - 0 36",
+  "l": [
+   "e8e1",
+   "f1e1",
+   "d3e1"
+  ],
+  "s": "f7f1",
+  "g": "Khasin v Tal, 1956"
+ },
+ {
+  "p": "discovered",
+  "i": "game-3-3",
+  "f": "3r3k/5p1p/1p1q4/p2b1p2/3NB2Q/1P2b1P1/P1R4P/4R2K b - - 0 32",
+  "l": [
+   "d5e4",
+   "h4e4",
+   "f5e4"
+  ],
+  "s": "f3e4",
+  "g": "Botvinnik v Bronstein"
+ },
+ {
+  "p": "queen-fork",
+  "i": "game-3-4",
+  "f": "7k/5p1p/1p6/p4N2/1q2p3/1P2R1P1/P2R2KP/8 b - - 0 37",
+  "l": [
+   "b4d2"
+  ],
+  "s": "c2d2",
+  "g": "Botvinnik v Bronstein"
+ }
+]

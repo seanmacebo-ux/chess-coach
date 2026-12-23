@@ -42,6 +42,8 @@
     "verify:position": "tsx scripts/verify-position.ts",
     "build:tree": "tsx scripts/build-opening-tree.ts",
     "build:patterns": "tsx scripts/build-patterns.ts",
+    "mine:patterns": "tsx scripts/mine-patterns.ts",
+    "build:book-games": "tsx scripts/build-book-games.ts",
     "make:endgames": "tsx scripts/make-endgames.ts",
     "verify:pointers": "tsx scripts/verify-pointers.ts",
     "build:eco": "tsx scripts/build-eco.ts",

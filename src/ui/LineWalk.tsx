@@ -14,34 +14,44 @@ import type { OpeningLine, Side } from '../content/openings'
 interface Shown {
   fen: string
   lastMove?: [Key, Key]
-  read: MovePointers | null
+  tookOn?: string
+}
+
+/** A real game instead of a book line: who had which side, and how it ended. */
+export interface Played {
+  white: string
+  black: string
+  over: string
+  startAt: number
 }
 
 export function LineWalk({
   line,
   side,
   title,
+  played,
   onExit,
   onPlay,
 }: {
   line: OpeningLine
   side: Side
   title: string
+  played?: Played
   onExit: () => void
-  onPlay: () => void
+  onPlay?: () => void
 }) {
-  const [ply, setPly] = useState(0)
+  const [ply, setPly] = useState(played?.startAt ?? 0)
 
   const frames = useMemo(() => {
     const board = new Chess()
-    const out: Shown[] = [{ fen: board.fen(), read: null }]
-    let tookOn: string | undefined
+    const out: Shown[] = [{ fen: board.fen() }]
     for (const san of line.moves) {
-      const read = pointersFor(board.fen(), san, { tookOn })
-      if (!read) break
-      board.move(san)
-      tookOn = read.move.captured ? read.move.to : undefined
-      out.push({ fen: read.fen, lastMove: [read.move.from as Key, read.move.to as Key], read })
+      const m = board.move(san)
+      out.push({
+        fen: board.fen(),
+        lastMove: [m.from as Key, m.to as Key],
+        ...(m.captured ? { tookOn: m.to } : {}),
+      })
     }
     return out
   }, [line])
@@ -52,7 +62,13 @@ export function LineWalk({
   const frame = frames[Math.min(ply, frames.length - 1)]!
   const san = ply > 0 && !onPlan ? line.moves[ply - 1]! : null
   const mistake = san !== null && san === line.blunder
-  const pointers = onPlan ? [] : (frame.read?.pointers ?? [])
+  // Read one move at a time: a whole game at once would stall a phone.
+  const read = useMemo<MovePointers | null>(() => {
+    if (ply === 0 || onPlan) return null
+    const before = frames[ply - 1]!
+    return pointersFor(before.fen, line.moves[ply - 1]!, { tookOn: before.tookOn })
+  }, [frames, ply, onPlan, line])
+  const pointers = read?.pointers ?? []
   const { shapes, only, toggle } = usePointers(pointers, `${line.id}:${ply}`)
   const planShapes = useMemo(
     () => (onPlan ? planArrows(frame.fen, side, plan) : []),
@@ -60,6 +76,7 @@ export function LineWalk({
   )
   const yours = (ply % 2 === 1) === (side === 'white')
   const last = ply >= steps
+  const mover = played ? (ply % 2 === 1 ? played.white : played.black) : yours ? 'you' : 'them'
 
   return (
     <div className="trainer-screen">
@@ -87,7 +104,7 @@ export function LineWalk({
             ? 'When'
             : onPlan
               ? 'What you want next'
-              : `${Math.ceil(ply / 2)}${ply % 2 === 1 ? '.' : '…'} ${san} · ${yours ? 'you' : 'them'}${mistake ? ' · the mistake' : ''}`}
+              : `${Math.ceil(ply / 2)}${ply % 2 === 1 ? '.' : '…'} ${san} · ${mover}${mistake ? ' · the mistake' : ''}`}
         </div>
         {ply === 0 && <div className="coach-text">{firstSentence(line.when)}</div>}
         {onPlan && (
@@ -103,6 +120,7 @@ export function LineWalk({
           </>
         )}
         {!onPlan && <PointerTags pointers={pointers} only={only} onToggle={toggle} />}
+        {played && last && <div className="coach-text">{played.over}</div>}
       </div>
 
       <div className="walk-bar">
@@ -110,8 +128,8 @@ export function LineWalk({
           ‹
         </button>
         {last ? (
-          <button className="chip solid walk-next" onClick={onPlay}>
-            Now you play it ▸
+          <button className="chip solid walk-next" onClick={onPlay ?? onExit}>
+            {onPlay ? 'Now you play it ▸' : 'Back to the opening'}
           </button>
         ) : (
           <button className="chip solid walk-next" onClick={() => setPly(ply + 1)}>
