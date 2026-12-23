@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { GROUPS, PATTERNS, type PatternGroup } from '../../content/patterns'
 import { loadPatterns, solvedByPattern, type PatternExample } from '../../data/patterns'
+import { Chess } from 'chess.js'
+import type { Square } from 'chess.js'
+import { matePointers } from '../../coach/mates'
+import type { Mark } from '../../coach/ideas'
+import { MiniBoard } from '../MiniBoard'
 import { PatternView } from '../PatternView'
+
+/** Groups whose cards carry a picture. */
+const PICTURED: PatternGroup[] = ['shape', 'only-move']
 
 export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
   const [examples, setExamples] = useState<Record<string, PatternExample[]>>({})
@@ -51,6 +59,7 @@ export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
               const done = Math.min(solved.get(p.id)?.size ?? 0, total)
               return (
                 <button key={p.id} className="op-card" onClick={() => setOpenId(p.id)}>
+                  {PICTURED.includes(g.id) && examples[p.id]?.[0] && <Picture example={examples[p.id]![0]!} />}
                   <span className="op-name">{p.name}</span>
                   <span className="op-meta">{p.idea}</span>
                   <span className="op-meta">
@@ -70,4 +79,24 @@ export function PatternLibrary({ groups }: { groups?: PatternGroup[] }) {
       ))}
     </>
   )
+}
+
+/** The finished mate with its arrows, or an endgame with its one move. It is the
+ *  first position of the set, which shows you the answer anyway. */
+function Picture({ example }: { example: PatternExample }) {
+  const board = new Chess(example.f)
+  const [first] = example.l
+  if (example.e && first) {
+    const marks: Mark[] = [{ brush: 'green', from: first.slice(0, 2) as Square, to: first.slice(2, 4) as Square, imagined: false }]
+    return <MiniBoard fen={example.f} marks={marks} flipped={board.turn() === 'b'} />
+  }
+  const flipped = board.turn() === 'b'
+  for (const u of example.l) board.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
+  const marks = matePointers(board.fen()).flatMap((p) => p.shapes).map((s): Mark => ({
+    brush: s.brush as Mark['brush'],
+    from: s.orig as Square,
+    ...(s.dest ? { to: s.dest as Square } : {}),
+    imagined: false,
+  }))
+  return <MiniBoard fen={board.fen()} marks={marks} flipped={flipped} />
 }

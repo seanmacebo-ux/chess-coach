@@ -192,7 +192,7 @@ export function EndgameSection({
 
   return (
     <div className="stack">
-      <PatternLibrary groups={['endgame']} />
+      <PatternLibrary groups={['endgame', 'only-move']} />
 
       <h3 className="sect">Play it out</h3>
       <p className="lede">

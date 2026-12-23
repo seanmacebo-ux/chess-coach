@@ -92,7 +92,7 @@ function contentsOf(key: SectionKey, lessonsAtLevel: number, dueLines = 0): stri
     case 'tactics':
       return `${PATTERNS.length} patterns, shown then drilled on real positions`
     case 'endgame':
-      return `${PATTERNS.filter((p) => p.group === 'endgame').length} endgame tactics, ${ENDGAMES.length} positions to play out`
+      return `${PATTERNS.filter((p) => p.group === 'endgame' || p.group === 'only-move').length} endgame tactics, ${ENDGAMES.length} positions to play out`
     case 'positional':
       return `${tiersFor('positional').length} board questions, plus the loose-piece scan`
     case 'strategy':

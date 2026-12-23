@@ -10,12 +10,18 @@ export interface PatternExample {
   r?: number
   /** The move that led here, so the board can show what just happened. */
   s?: string
-  /** The game it was played in, for positions out of the books. */
+  /** Set when only one move works: what that move saves. */
+  e?: 'win' | 'draw'
+  /** The game or book it came from. */
   g?: string
 }
 
 export async function loadPatterns(): Promise<Record<string, PatternExample[]>> {
-  return (await import('../content/patterns.json')).default as Record<string, PatternExample[]>
+  const [own, polgar] = (await Promise.all([import('../content/patterns.json'), import('../content/polgar.json')]))
+    .map((m) => m.default as Record<string, PatternExample[]>) as [Record<string, PatternExample[]>, Record<string, PatternExample[]>]
+  const all = { ...own }
+  for (const [id, set] of Object.entries(polgar)) all[id] = [...(all[id] ?? []), ...set]
+  return all
 }
 
 const PREFIX = 'pattern:'

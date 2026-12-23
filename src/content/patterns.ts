@@ -6,7 +6,7 @@
  * be detected on the board.
  */
 
-export type PatternGroup = 'material' | 'endgame' | 'mate' | 'force' | 'defence'
+export type PatternGroup = 'material' | 'endgame' | 'only-move' | 'shape' | 'mate' | 'force' | 'defence'
 
 export interface Pattern {
   id: string
@@ -21,14 +21,38 @@ export interface Pattern {
 }
 
 export const GROUPS: { id: PatternGroup; name: string; blurb: string }[] = [
+  { id: 'shape', name: 'Mates by picture', blurb: 'From Polgár’s book.' },
   { id: 'material', name: 'Win material', blurb: 'One move, two problems.' },
   { id: 'endgame', name: 'Endgame tactics', blurb: 'Few pieces left, tricks everywhere.' },
+  { id: 'only-move', name: 'Only one move works', blurb: 'Polgár’s endgames.' },
   { id: 'force', name: 'Give to get', blurb: 'Spend something, get more back.' },
   { id: 'mate', name: 'Checkmates', blurb: 'Learn the shape, stop calculating.' },
   { id: 'defence', name: 'Quiet and defence', blurb: 'No check, no capture, still wins.' },
 ]
 
 export const PATTERNS: Pattern[] = [
+  /* ---- Polgár: mates by their final picture, then endgames with one move ---- */
+  { id: 'm-queen-king', group: 'shape', name: 'Queen and king', idea: 'Your king guards the queen, so theirs cannot take her.', look: 'Their king on the edge, yours close by.', motif: 'mateIn2' },
+  { id: 'm-queen-pawn', group: 'shape', name: 'Queen and pawn', idea: 'One pawn is enough to guard the queen.', look: 'A pawn of yours next to their king.', motif: 'mateIn2' },
+  { id: 'm-queen-bishop', group: 'shape', name: 'Queen and bishop', idea: 'The bishop guards from far away. The queen lands next to the king.', look: 'A long diagonal that ends beside their king.', motif: 'mateIn2' },
+  { id: 'm-queen-knight', group: 'shape', name: 'Queen and knight', idea: 'The knight guards the square, the queen lands on it.', look: 'Your knight one jump from a square beside their king.', motif: 'mateIn2' },
+  { id: 'm-queen-rook', group: 'shape', name: 'Queen and rook', idea: 'The rook stands behind, the queen goes in first.', look: 'Queen and rook on the same line.', motif: 'mateIn2' },
+  { id: 'm-queen-far', group: 'shape', name: 'Queen from far away', idea: 'The exits are already shut. She only needs one open line.', look: 'A king with no free squares.', motif: 'mateIn2' },
+  { id: 'm-two-rooks', group: 'shape', name: 'Two rooks', idea: 'One rook holds a row, the other gives mate on the next.', look: 'Their king on the edge, your rooks on open lines.', motif: 'mateIn2' },
+  { id: 'm-rook-king', group: 'shape', name: 'Rook and king', idea: 'Your king shuts the front, the rook hits the side.', look: 'Kings facing each other near the edge.', motif: 'mateIn2' },
+  { id: 'm-rook-knight', group: 'shape', name: 'Rook and knight', idea: 'The knight guards the rook next to the king.', look: 'King in or near a corner, your knight close.', motif: 'mateIn2' },
+  { id: 'm-rook-bishop', group: 'shape', name: 'Rook and bishop', idea: 'The bishop guards the rook next to the king.', look: 'A rook that can land beside the king on your diagonal.', motif: 'mateIn2' },
+  { id: 'm-bishop', group: 'shape', name: 'Bishop mates', idea: 'The other pieces shut the exits, the bishop gives check.', look: 'One open diagonal to a stuck king.', motif: 'mateIn2' },
+  { id: 'm-knight', group: 'shape', name: 'Knight mates', idea: 'Nothing can block a knight. If the king is stuck, it is over.', look: 'A stuck king and a knight one jump away.', motif: 'mateIn2' },
+  { id: 'm-pawn', group: 'shape', name: 'Pawn mates', idea: 'The smallest piece finishes it.', look: 'A stuck king in front of your pawns.', motif: 'mateIn2' },
+  { id: 'm-double', group: 'shape', name: 'Two checks at once', idea: 'Blocking or taking stops only one of them.', look: 'A piece of yours standing in front of another one.', motif: 'mateIn2' },
+  { id: 'm-mix', group: 'shape', name: 'Mixed', idea: 'Nobody tells you which picture it is.', look: 'Which exits are shut? Which piece gives check?', motif: 'mateIn2' },
+  { id: 'p-win-pawns', group: 'only-move', name: 'Win: pawns', idea: 'One move wins. The rest only draw, or worse.', look: 'Count the race. Then look for the odd move.', motif: 'pawnEndgame' },
+  { id: 'p-win-rooks', group: 'only-move', name: 'Win: rooks and queens', idea: 'One move wins. The rest let them off.', look: 'Checks first, then cut the king off.', motif: 'rookEndgame' },
+  { id: 'p-win-minor', group: 'only-move', name: 'Win: knights and bishops', idea: 'One move gets your last pawn home.', look: 'What stops your pawn? Get rid of that.', motif: 'endgame' },
+  { id: 'p-draw-pawns', group: 'only-move', name: 'Save it: pawns', idea: 'You are losing. One king move holds.', look: 'Get in front of the pawn, or face their king.', motif: 'pawnEndgame' },
+  { id: 'p-draw-pieces', group: 'only-move', name: 'Save it: with pieces', idea: 'You are losing. One move holds.', look: 'Take the last pawn, or be stalemated.', motif: 'endgame' },
+
   /* ---- win material ---- */
   { id: 'knight-fork', group: 'material', name: 'Knight fork', idea: 'The knight hits two pieces and only one can move.', look: 'Two of their pieces on the same colour squares.', motif: 'fork' },
   { id: 'queen-fork', group: 'material', name: 'Queen fork', idea: 'Check with the queen and pick up a loose piece.', look: 'Anything unguarded plus an open king.', motif: 'fork' },

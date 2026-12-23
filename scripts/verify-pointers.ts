@@ -13,8 +13,11 @@ import { NodeEngine } from './lib/engine-node'
 import { pointersFor, type PointerKind } from '../src/coach/pointers'
 import { allLines } from '../src/content/openings'
 import { PATTERNS } from '../src/content/patterns'
-import examples from '../src/content/patterns.json'
+import own from '../src/content/patterns.json'
+import polgar from '../src/content/polgar.json'
 import { lineScore } from '../src/engine/types'
+
+const examples = { ...own, ...polgar, 'back-rank': [...own['back-rank'], ...polgar['back-rank']] }
 
 const problems: string[] = []
 

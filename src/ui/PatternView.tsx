@@ -13,6 +13,7 @@ import { Board } from './Board'
 import { uciArrow } from './arrows'
 import { PointerTags, usePointers } from './PointerTags'
 import { pointersFor, type Pointer } from '../coach/pointers'
+import { matePointers } from '../coach/mates'
 import type { Pattern } from '../content/patterns'
 import { recordPattern, type PatternExample } from '../data/patterns'
 
@@ -52,6 +53,11 @@ export function PatternView({
   const tookOn = useRef<string | undefined>(undefined)
   const timer = useRef<number | undefined>(undefined)
   const started = useRef(Date.now())
+  const screen = useRef<HTMLDivElement>(null)
+  // Start each position at the top, or the board slides when the text below it shrinks.
+  useEffect(() => {
+    screen.current?.scrollTo(0, 0)
+  }, [index])
 
   const side = example.f.split(' ')[1] === 'w' ? 'white' : 'black'
 
@@ -82,7 +88,8 @@ export function PatternView({
     tookOn.current = m.captured ? m.to : undefined
     setFen(board.current.fen())
     setLastMove([m.from as Key, m.to as Key])
-    setPointers(read?.pointers ?? [])
+    const mate = matePointers(board.current.fen())
+    setPointers(mate.length > 0 ? mate : (read?.pointers ?? []))
     setPlayed(m.san)
   }, [])
 
@@ -154,7 +161,7 @@ export function PatternView({
   const board_ = new Chess(fen)
 
   return (
-    <div className="trainer-screen">
+    <div className="trainer-screen" ref={screen}>
       <div className="view-head">
         <button className="back" onClick={onExit} aria-label="Back">
           ‹
@@ -177,12 +184,12 @@ export function PatternView({
         onMove={onMove}
       />
 
-      {example.g && <div className="from-game">From {example.g}</div>}
+      {example.g && <div className="pos-source">From {example.g}</div>}
 
-      <div className={'coach walk' + (phase === 'wrong' ? ' wrong' : phase === 'done' ? ' done' : '')}>
+      <div className={'coach walk' + (phase === 'wrong' ? ' wrong' : phase === 'done' ? ' done' : '') + (board_.isCheckmate() ? ' mate-why' : '')}>
         <div className="coach-role">
           {phase === 'done'
-            ? `${played} · that’s the pattern`
+            ? `${played} · ${example.e === 'win' ? 'only this wins' : example.e === 'draw' ? 'only this saves it' : board_.isCheckmate() ? 'why it is mate' : 'that’s the pattern'}`
             : phase === 'wrong'
               ? 'Not that one'
               : phase === 'theirs'

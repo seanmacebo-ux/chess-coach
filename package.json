@@ -43,6 +43,8 @@
     "build:tree": "tsx scripts/build-opening-tree.ts",
     "build:patterns": "tsx scripts/build-patterns.ts",
     "mine:patterns": "tsx scripts/mine-patterns.ts",
+    "build:polgar": "tsx scripts/build-polgar.ts",
+    "verify:polgar": "tsx scripts/verify-polgar.ts",
     "build:book-games": "tsx scripts/build-book-games.ts",
     "make:endgames": "tsx scripts/make-endgames.ts",
     "verify:ideas": "tsx scripts/verify-ideas.ts",
