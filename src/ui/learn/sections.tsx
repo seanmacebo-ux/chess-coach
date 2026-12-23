@@ -18,7 +18,6 @@
 import { useMemo, useState } from 'react'
 import { CATEGORIES, type Category } from '../../coach/categories'
 import { ENDGAMES, type EndgamePosition } from '../../coach/endgames'
-import { LESSONS, lessonsAtRating, type Lesson } from '../../content/lessons'
 import { tiersFor } from '../../coach/tiers'
 import { Playground } from '../Playground'
 import { BreakdownView } from '../BreakdownView'
@@ -28,6 +27,7 @@ import { plansFor } from '../../content/middlegame'
 import { breakdownFor } from '../../content/breakdowns'
 
 export { OpeningsSection } from '../screens/Openings'
+export { IdeaLibrary as IdeasSection } from './IdeaLibrary'
 
 /* ----------------------------------------------------------- shared */
 
@@ -366,60 +366,6 @@ export function ConceptSection({
             orientation="white"
             caption="A free board. Drag either side, build the structure you want to look at, and ask the question above. Nothing here is scored — there is no single right answer to score."
           />
-        </div>
-      )}
-    </div>
-  )
-}
-
-/* -------------------------------------------------------------- ideas */
-
-export function IdeasSection({ rating }: { rating: number }) {
-  const mine = lessonsAtRating(rating)
-  const [openId, setOpenId] = useState<string | null>(mine[0]?.id ?? null)
-
-  return (
-    <div className="stack">
-      <p className="lede">
-        {mine.length} of {LESSONS.length} aimed at {rating}. Reading rather than training, which is
-        why this section has no rating of its own — there is nothing here to be measured at.
-      </p>
-      <div className="rows">
-        {mine.map((l) => (
-          <IdeaRow
-            key={l.id}
-            lesson={l}
-            open={openId === l.id}
-            onToggle={() => setOpenId(openId === l.id ? null : l.id)}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function IdeaRow({
-  lesson,
-  open,
-  onToggle,
-}: {
-  lesson: Lesson
-  open: boolean
-  onToggle: () => void
-}) {
-  return (
-    <div className="row-item col">
-      <button className="row-main" aria-expanded={open} onClick={onToggle}>
-        <span className="row-title">{lesson.title}</span>
-        <span className="row-sub">{lesson.hook}</span>
-      </button>
-      {open && (
-        <div className="idea-body">
-          <p>{lesson.body}</p>
-          <p className="try">
-            <b>Try this.</b> {lesson.practice}
-          </p>
-          <p className="source">{lesson.source}</p>
         </div>
       )}
     </div>

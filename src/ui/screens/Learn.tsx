@@ -108,7 +108,7 @@ function contentsOf(key: SectionKey, lessonsAtLevel: number, dueLines = 0): stri
         ? `${dueLines} ${dueLines === 1 ? 'line is' : 'lines are'} ready for another look`
         : `${OPENINGS.length} openings, ${allLines().length} lines, pointed out move by move`
     case 'ideas':
-      return `${LESSONS.length} concept cards, ${lessonsAtLevel} of them aimed at you`
+      return `${LESSONS.length} ideas shown on the board, ${lessonsAtLevel} for you now`
   }
 }
 

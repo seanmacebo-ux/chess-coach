@@ -45,6 +45,7 @@
     "mine:patterns": "tsx scripts/mine-patterns.ts",
     "build:book-games": "tsx scripts/build-book-games.ts",
     "make:endgames": "tsx scripts/make-endgames.ts",
+    "verify:ideas": "tsx scripts/verify-ideas.ts",
     "verify:pointers": "tsx scripts/verify-pointers.ts",
     "build:eco": "tsx scripts/build-eco.ts",
     "verify:eco": "tsx scripts/verify-eco.ts",

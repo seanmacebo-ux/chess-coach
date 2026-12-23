@@ -9,6 +9,9 @@
 import { useEffect, useState } from 'react'
 import { buildDailySession, type DailySession } from '../../coach/session'
 import { pickLesson, type Lesson } from '../../content/lessons'
+import { IDEA_BOARDS } from '../../content/idea-boards'
+import { IdeaPicture } from '../learn/IdeaLibrary'
+import { IdeaView } from '../IdeaView'
 import { tierStatuses, type TierStatus } from '../../coach/profile'
 import { PILLARS } from '../../coach/tiers'
 import { categoriesIn } from '../../coach/categories'
@@ -37,6 +40,7 @@ export function Daily({ onStartGame, onStartPuzzles }: DailyProps) {
   const [head, setHead] = useState<HeadToHead | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [lessonOpen, setLessonOpen] = useState(false)
+  const idea = IDEA_BOARDS.find((b) => b.id === lesson?.id)
 
   useEffect(() => {
     let cancelled = false
@@ -133,30 +137,18 @@ export function Daily({ onStartGame, onStartPuzzles }: DailyProps) {
       {/* ---------------------------------------------------- lesson */}
       {lesson && (
         <div className="day-idea">
-          <button
-            className="lesson-head"
-            onClick={() => setLessonOpen(!lessonOpen)}
-            aria-expanded={lessonOpen}
-          >
-            <span>
+          <button className="idea-row" onClick={() => setLessonOpen(true)}>
+            <IdeaPicture id={lesson.id} />
+            <span className="pick-text">
               <span className="small muted">Idea</span>
               <span className="lesson-title">{lesson.title}</span>
               <span className="small muted">{lesson.hook}</span>
             </span>
-            <span className="chev" aria-hidden="true">
-              {lessonOpen ? '−' : '+'}
-            </span>
           </button>
-          {lessonOpen && (
-            <div className="lesson-body">
-              <p>{lesson.body}</p>
-              <p className="small">
-                <strong>Try this.</strong> {lesson.practice}
-              </p>
-              <p className="small muted source">{lesson.source}</p>
-            </div>
-          )}
         </div>
+      )}
+      {lesson && idea && lessonOpen && (
+        <IdeaView lesson={lesson} idea={idea} onExit={() => setLessonOpen(false)} />
       )}
 
       {/* --------------------------------------------------- session */}

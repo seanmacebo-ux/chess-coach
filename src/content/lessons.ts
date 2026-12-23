@@ -250,7 +250,7 @@ export const LESSONS: Lesson[] = [
     title: 'Prophylaxis',
     pillar: 'positional',
     band: [1500, 2200],
-    hook: 'Before you ask what your plan is, ask what theirs is — then take it away.',
+    hook: 'Before you ask what your plan is, ask what theirs is, then take it away.',
     body: 'Most players think only about their own intentions. The stronger habit is to work out what your opponent wants to do next, and make it impossible before it happens. A move that achieves nothing for you but permanently kills their idea is frequently the best move on the board. It feels passive and it is the opposite: you are the one setting the terms.',
     source: "Aron Nimzowitsch's concept of prophylaxis, from My System. Karpov is the classic practitioner.",
     practice: 'For one game, before every move, name what your opponent wants. Then stop it.',

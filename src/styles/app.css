@@ -6230,3 +6230,74 @@ button.act-cell.on {
   outline: 2px solid var(--text-muted);
   outline-offset: 2px;
 }
+
+/* ---- ideas: a picture in the list, a big line under the board ---- */
+
+.idea-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s3) 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text);
+  text-align: left;
+}
+.rows > .idea-row:last-child,
+.day-idea > .idea-row {
+  border-bottom: 0;
+}
+.idea-row-done {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--good);
+}
+.mini {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--board-bg) 0 0 / 100% 100% no-repeat;
+}
+.mini .pc {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+.mini svg {
+  position: absolute;
+  inset: 0;
+}
+.idea-say .coach-text {
+  font-size: var(--t-lead);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.idea-say .coach-hint {
+  margin-top: var(--s2);
+}
+.tap-board {
+  position: relative;
+}
+.tap-layer {
+  position: absolute;
+  inset: 7px 7px 14px 14px;
+  z-index: 4;
+  cursor: pointer;
+}
+.tap-board:has(.bare) .tap-layer {
+  inset: 7px;
+}
+@media (max-width: 380px) {
+  .tap-layer {
+    inset: 5px 5px 12px 12px;
+  }
+  .tap-board:has(.bare) .tap-layer {
+    inset: 5px;
+  }
+}
