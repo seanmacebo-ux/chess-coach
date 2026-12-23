@@ -22,6 +22,7 @@ import { LESSONS, lessonsAtRating, type Lesson } from '../../content/lessons'
 import { tiersFor } from '../../coach/tiers'
 import { Playground } from '../Playground'
 import { BreakdownView } from '../BreakdownView'
+import { PatternLibrary } from './PatternLibrary'
 import { MiddlegameTrainer } from '../MiddlegameTrainer'
 import { plansFor } from '../../content/middlegame'
 import { breakdownFor } from '../../content/breakdowns'
@@ -66,11 +67,9 @@ function Feature({
 /* ---------------------------------------------------------- tactics */
 
 export function TacticsSection({
-  rating,
   onTrain,
   onStartCandidates,
 }: {
-  rating: number
   onTrain: (motifs: string[], label: string) => void
   onStartCandidates: () => void
 }) {
@@ -103,21 +102,16 @@ export function TacticsSection({
 
   return (
     <div className="stack">
+      <p className="lede">One idea at a time. The first position shows you, then you find the rest.</p>
+      <PatternLibrary />
+
+      <h3 className="sect">Go deeper</h3>
       <Feature
         title="Candidate moves"
-        hook="Which moves would you even look at? Pick before you calculate."
-        body="The other drills ask for the best move. This one asks what was on your list — because you cannot find a move you never considered, and calculating one idea deeply while missing the other two is the most common way club games are lost."
+        hook="Which moves would you even look at?"
+        body="Pick your three before you calculate. You cannot find a move you never considered."
         onStart={onStartCandidates}
       />
-
-      <h3 className="sect">Patterns</h3>
-      <p className="lede">
-        This is the breakdown half — one real position per pattern, walked move by move with the
-        reason for each one. When you want to be TESTED rather than taught, that is the Puzzles
-        tab, where difficulty climbs with every solve. Practice sets are still here as a hand-off
-        at the end of each breakdown, served at {Math.max(600, rating - 150)}–
-        {Math.min(2200, rating + 150)}.
-      </p>
 
       <div className="rows">
         {CATEGORIES.map((c) => {
@@ -198,11 +192,11 @@ export function EndgameSection({
 
   return (
     <div className="stack">
+      <PatternLibrary groups={['endgame']} />
+
+      <h3 className="sect">Play it out</h3>
       <p className="lede">
-        {ENDGAMES.length} positions, every result checked against the engine. You play, it defends
-        at full strength, and holding a draw counts as a pass — half of these are draws to save
-        rather than wins to convert. In this order: mates first, because you cannot convert
-        anything without them, then king and pawn, then the rook endings you actually reach.
+        {ENDGAMES.length} positions against the engine. Win it, or hold the draw. Both count.
       </p>
 
       <div className="rows">

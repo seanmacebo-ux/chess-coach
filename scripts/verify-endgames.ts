@@ -175,7 +175,9 @@ async function main(): Promise<void> {
   console.log('  ' + '-'.repeat(58))
 
   const results: Verdict[] = []
-  for (const pos of ENDGAMES) {
+  // --only a,b checks just those ids.
+  const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1]!.split(',') : null
+  for (const pos of ENDGAMES.filter((p) => !only || only.includes(p.id))) {
     const v = await judge(engine, pos)
     results.push(v)
     const mark = v.ok ? 'ok  ' : 'FAIL'

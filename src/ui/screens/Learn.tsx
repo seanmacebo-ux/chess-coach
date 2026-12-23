@@ -53,10 +53,10 @@ import { tierStatuses, type TierStatus } from '../../coach/profile'
 import { getProfile } from '../../data/db'
 import { getSectionRatings, type SectionId, type SectionRating } from '../../coach/rating'
 import { LESSONS } from '../../content/lessons'
-import { CATEGORIES } from '../../coach/categories'
 import { ENDGAMES, type EndgamePosition } from '../../coach/endgames'
 import { POSITIONAL, type PositionalPosition } from '../../coach/positional'
-import { OPENINGS } from '../../content/openings'
+import { OPENINGS, allLines } from '../../content/openings'
+import { PATTERNS } from '../../content/patterns'
 import { Bar, RatingChip, RatingExplainer } from '../learn/RatingChip'
 import { Ladder } from '../learn/Ladder'
 import {
@@ -90,9 +90,9 @@ const SECTIONS: { key: SectionKey; name: string; blurb: string }[] = [
 function contentsOf(key: SectionKey, lessonsAtLevel: number, dueLines = 0): string {
   switch (key) {
     case 'tactics':
-      return `${CATEGORIES.length} categories to drill, plus the candidate-move trainer`
+      return `${PATTERNS.length} patterns, shown then drilled on real positions`
     case 'endgame':
-      return `${ENDGAMES.length} positions to play out against the engine`
+      return `${PATTERNS.filter((p) => p.group === 'endgame').length} endgame tactics, ${ENDGAMES.length} positions to play out`
     case 'positional':
       return `${tiersFor('positional').length} board questions, plus the loose-piece scan`
     case 'strategy':
@@ -106,7 +106,7 @@ function contentsOf(key: SectionKey, lessonsAtLevel: number, dueLines = 0): stri
        */
       return dueLines > 0
         ? `${dueLines} ${dueLines === 1 ? 'line is' : 'lines are'} ready for another look`
-        : `${OPENINGS.length} openings with the plan behind each one`
+        : `${OPENINGS.length} openings, ${allLines().length} lines, pointed out move by move`
     case 'ideas':
       return `${LESSONS.length} concept cards, ${lessonsAtLevel} of them aimed at you`
   }
@@ -244,7 +244,6 @@ export function Learn({
 
       {view === 'tactics' && (
         <TacticsSection
-          rating={rating}
           onTrain={onTrainCategory}
           onStartCandidates={onStartCandidates}
         />
@@ -340,68 +339,7 @@ function Index({
         </div>
       </div>
 
-      {/*
-        Motion, not just state. "I need to know what to do to show improvement
-        and how we track declines" — so the answer sits at the top of Learn:
-        numbered instructions from the ladder, this week measured against last,
-        habits counted over 15-day windows. All of it computed from the log.
-      */}
-      {/*
-        THE RECORD COMES FIRST.
-        Sean: "recording my progression is difficult, and tracing my usage and
-        training is hard with this." Everything below this point compares two
-        points in time and calls it a trend; this is the twelve weeks those
-        two points were picked out of. "Did I turn up" is also simply the
-        first question anyone asks of a training app, and it was the one
-        thing the screen could not answer at all.
-      */}
-      {activity && <Progression activity={activity} />}
-
-      {progress && <ProgressCard p={progress} />}
-
-      {/*
-        THE STYLE, above the shelves. Sean's critique of this screen was
-        structural and correct: "learn doesn't teach me the style that makes
-        sense." Six sections organised by topic are a library, and nobody
-        plays chess by shelf. This card is the through-line — one real game
-        where the opening, the threat check and the safety check happen in
-        order, live, with arrows. The sections below are where you sharpen
-        each step; this is where they become one way of playing.
-      */}
-      {/* Not a single button any more: half of chess is answering, and the
-          Black side runs your defence as the book with the bot opening. */}
-      <div className="coached-cta as-card">
-        <span className="coached-kicker">The style, in one game</span>
-        <span className="coached-title">Play a coached game</span>
-        <span className="small muted">
-          Your opening with arrows while the game follows it, then the loop on every move: what do
-          they threaten, what hangs for free, is anything of yours loose. At the end the loop is
-          scored — pieces taken, pieces hung, book moves — against your last coached game.
-        </span>
-        <span className="row" style={{ gap: 8, marginTop: 8 }}>
-          <button className="primary" style={{ flex: 1 }} onClick={() => onCoached('w')}>
-            Play as White
-          </button>
-          <button className="ghost" style={{ flex: 1 }} onClick={() => onCoached('b')}>
-            Play as Black
-          </button>
-        </span>
-      </div>
-
-      {/*
-        The other half of "make it about MY chess": the diagnosis says what you
-        miss, this is where you replay the exact positions you missed it in.
-        Generic puzzles train the pattern; these train the memory.
-      */}
-      <button className="coached-cta" onClick={onFix}>
-        <span className="coached-kicker">Your games, corrected</span>
-        <span className="coached-title">Fix your own mistakes</span>
-        <span className="small muted">
-          The exact positions from your games where a better move existed. Not somebody else's
-          puzzles — yours, until they stop beating you.
-        </span>
-      </button>
-
+      {/* The lessons come first: this is where you come to learn. The record is below. */}
       <div className="sec-grid">
         {SECTIONS.map((s) => {
           const tiers = s.key === 'ideas' ? [] : tiersFor(s.key as Pillar)
@@ -468,6 +406,69 @@ function Index({
           )
         })}
       </div>
+
+      {/*
+        THE STYLE. Sean's critique of this screen was
+        structural and correct: "learn doesn't teach me the style that makes
+        sense." Six sections organised by topic are a library, and nobody
+        plays chess by shelf. This card is the through-line — one real game
+        where the opening, the threat check and the safety check happen in
+        order, live, with arrows. The sections below are where you sharpen
+        each step; this is where they become one way of playing.
+      */}
+      {/* Not a single button any more: half of chess is answering, and the
+          Black side runs your defence as the book with the bot opening. */}
+      <div className="coached-cta as-card">
+        <span className="coached-kicker">The style, in one game</span>
+        <span className="coached-title">Play a coached game</span>
+        <span className="small muted">
+          Your opening with arrows while the game follows it, then the loop on every move: what do
+          they threaten, what hangs for free, is anything of yours loose. At the end the loop is
+          scored — pieces taken, pieces hung, book moves — against your last coached game.
+        </span>
+        <span className="row" style={{ gap: 8, marginTop: 8 }}>
+          <button className="primary" style={{ flex: 1 }} onClick={() => onCoached('w')}>
+            Play as White
+          </button>
+          <button className="ghost" style={{ flex: 1 }} onClick={() => onCoached('b')}>
+            Play as Black
+          </button>
+        </span>
+      </div>
+
+      {/*
+        The other half of "make it about MY chess": the diagnosis says what you
+        miss, this is where you replay the exact positions you missed it in.
+        Generic puzzles train the pattern; these train the memory.
+      */}
+      <button className="coached-cta" onClick={onFix}>
+        <span className="coached-kicker">Your games, corrected</span>
+        <span className="coached-title">Fix your own mistakes</span>
+        <span className="small muted">
+          The exact positions from your games where a better move existed. Not somebody else's
+          puzzles — yours, until they stop beating you.
+        </span>
+      </button>
+
+
+      {/*
+        Motion, not just state. "I need to know what to do to show improvement
+        and how we track declines" — so:
+        numbered instructions from the ladder, this week measured against last,
+        habits counted over 15-day windows. All of it computed from the log.
+      */}
+      {/*
+        The record.
+        Sean: "recording my progression is difficult, and tracing my usage and
+        training is hard with this." Everything below this point compares two
+        points in time and calls it a trend; this is the twelve weeks those
+        two points were picked out of. "Did I turn up" is also simply the
+        first question anyone asks of a training app, and it was the one
+        thing the screen could not answer at all.
+      */}
+      {activity && <Progression activity={activity} />}
+
+      {progress && <ProgressCard p={progress} />}
     </div>
   )
 }

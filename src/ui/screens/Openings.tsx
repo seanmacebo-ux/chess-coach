@@ -35,9 +35,10 @@ import {
 } from '../../content/openings'
 import { Playground } from '../Playground'
 import { OpeningTrainer } from '../OpeningTrainer'
+import { LineWalk } from '../LineWalk'
+import { firstSentence } from '../PointerTags'
 import { MiddlegameTrainer } from '../MiddlegameTrainer'
 import { plansForOpening } from '../../content/middlegame'
-import { coachedPlies } from '../../content/coaching'
 import { db } from '../../data/db'
 import {
   progress,
@@ -142,11 +143,18 @@ export function OpeningsSection({ rating }: OpeningsSectionProps) {
     )
   }
 
-  const repertoire = OPENINGS.filter((o) => o.kind === 'repertoire')
-  const traps = OPENINGS.filter((o) => o.kind === 'trap')
-  const white = repertoire.filter((o) => o.side === 'white')
-  const vsE4 = repertoire.filter((o) => o.against === '1.e4')
-  const vsD4 = repertoire.filter((o) => o.against === '1.d4')
+  // Yours first, then what is coming, then what you have outgrown.
+  const distance = (o: Opening) =>
+    rating < o.band[0] ? o.band[0] - rating : rating > o.band[1] ? 5000 + rating - o.band[1] : 0
+  const sorted = [...OPENINGS].sort((a, b) => distance(a) - distance(b))
+  const repertoire = sorted.filter((o) => o.kind === 'repertoire')
+  const traps = sorted.filter((o) => o.kind === 'trap')
+  const white = repertoire.filter((o) => o.side === 'white' && o.against === null)
+  const whiteReplies = repertoire.filter((o) => o.side === 'white' && o.against !== null)
+  const black = repertoire.filter((o) => o.side === 'black')
+  const vsE4 = black.filter((o) => o.against === '1.e4')
+  const vsD4 = black.filter((o) => o.against === '1.d4')
+  const vsRest = black.filter((o) => o.against !== '1.e4' && o.against !== '1.d4')
 
   const lineCount = OPENINGS.reduce((n, o) => n + o.lines.length, 0)
   const atLevel = OPENINGS.filter((o) => rating >= o.band[0] && rating <= o.band[1]).length
@@ -154,16 +162,16 @@ export function OpeningsSection({ rating }: OpeningsSectionProps) {
   return (
     <div className="stack">
       <p className="lede">
-        Repertoire, not memorisation — {OPENINGS.length} openings and {lineCount} playable lines.
-        Everything here produces the same structures every game, so what you learn is the plan
-        rather than move twelve. {atLevel} are aimed at {rating} right now; the rest are shown
-        anyway, marked, because what you will play next year is worth seeing.
+        {OPENINGS.length} openings, {lineCount} lines, {atLevel} at your level. Watch a line with the board
+        pointing things out, then play it yourself.
       </p>
 
       <div className="slots">
-        <Slot label="As White" openings={white} rating={rating} byLine={byLine} onPick={setOpenId} />
+        <Slot label="Your opening as White" openings={white} rating={rating} byLine={byLine} onPick={setOpenId} />
+        <Slot label="As White, when they dodge it" openings={whiteReplies} rating={rating} byLine={byLine} onPick={setOpenId} />
         <Slot label="Against 1.e4" openings={vsE4} rating={rating} byLine={byLine} onPick={setOpenId} />
         <Slot label="Against 1.d4" openings={vsD4} rating={rating} byLine={byLine} onPick={setOpenId} />
+        <Slot label="Against everything else" openings={vsRest} rating={rating} byLine={byLine} onPick={setOpenId} />
       </div>
 
       {traps.length > 0 && (
@@ -292,6 +300,7 @@ function OpeningDetail({
   const inBand = rating >= opening.band[0] && rating <= opening.band[1]
   const [lineId, setLineId] = useState(mainLine(opening).id)
   const [training, setTraining] = useState(false)
+  const [watching, setWatching] = useState(false)
   const [planId, setPlanId] = useState<string | null>(null)
   const line = opening.lines.find((l) => l.id === lineId) ?? mainLine(opening)
   /*
@@ -303,7 +312,6 @@ function OpeningDetail({
    */
   const plans = plansForOpening(opening.id)
   const badge = evalBadge(line)
-  const coached = coachedPlies(opening.id, line.id)
 
   /*
    * Training owns the screen. It is a different activity from browsing the
@@ -314,6 +322,21 @@ function OpeningDetail({
   const plan = planId ? plans.find((p) => p.id === planId) : null
   if (plan) {
     return <MiddlegameTrainer plan={plan} rating={rating} onExit={() => setPlanId(null)} />
+  }
+
+  if (watching) {
+    return (
+      <LineWalk
+        line={line}
+        side={opening.side}
+        title={line.name}
+        onExit={() => setWatching(false)}
+        onPlay={() => {
+          setWatching(false)
+          setTraining(true)
+        }}
+      />
+    )
   }
 
   if (training) {
@@ -390,18 +413,16 @@ function OpeningDetail({
         caption="Drag any piece — both sides move. Play something else and it will tell you what the book said."
       />
 
-      {/*
-        The drill sits directly under the board, above the prose. Reading about
-        an opening and playing it are different things and the second is what
-        makes it stick, so it should not be below three paragraphs.
-      */}
-      <button className="play-line" onClick={() => setTraining(true)}>
-        <span className="play-line-main">Play this line ▸</span>
-        <span className="play-line-sub">
-          I play {opening.side === 'white' ? 'Black' : 'White'}, you find the moves
-          {coached > 0 ? `, and I talk you through ${coached} of them` : ''}.
-        </span>
-      </button>
+      <div className="line-actions">
+        <button className="play-line" onClick={() => setWatching(true)}>
+          <span className="play-line-main">Show me ▸</span>
+          <span className="play-line-sub">Every move, pointed out on the board.</span>
+        </button>
+        <button className="play-line" onClick={() => setTraining(true)}>
+          <span className="play-line-main">Play it ▸</span>
+          <span className="play-line-sub">You find the moves as {opening.side === 'white' ? 'White' : 'Black'}.</span>
+        </button>
+      </div>
 
       {/*
         Directly under "Play this line", because it is the next question. The
@@ -425,11 +446,17 @@ function OpeningDetail({
       <div className="line-brief">
         <div className={`eval-badge ${badge.tone}`}>{badge.text}</div>
         <p className="brief-when">
-          <span className="brief-key">When</span> {line.when}
+          <span className="brief-key">When</span> {firstSentence(line.when)}
         </p>
         <p className="brief-answer">
-          <span className="brief-key">Answer</span> {line.answer}
+          <span className="brief-key">Idea</span> {firstSentence(line.answer)}
         </p>
+        {firstSentence(line.answer) !== line.answer && (
+          <details className="why">
+            <summary>More on this line</summary>
+            <p className="field-text">{line.answer}</p>
+          </details>
+        )}
         <p className="brief-role">{ROLE_NOTE[line.role]}</p>
       </div>
 
@@ -437,8 +464,8 @@ function OpeningDetail({
         <summary>Why this opening at all</summary>
         <div className="stack">
           <Field label="Why this one" text={opening.why} />
-          <Field label="What it gives you" text={opening.gives} />
-          <Field label="What you concede" text={opening.concedes} />
+          {opening.gives && <Field label="What it gives you" text={opening.gives} />}
+          {opening.concedes && <Field label="What you concede" text={opening.concedes} />}
           <Field label="Where you attack" text={opening.attack} />
           <div>
             <div className="field-label">The plan</div>

@@ -29,6 +29,8 @@ import type { Square } from 'chess.js'
 import type { Key } from 'chessground/types'
 import { Board } from './Board'
 import { sanArrow } from './arrows'
+import { PointerTags, firstSentence, usePointers } from './PointerTags'
+import { pointersFor, type Pointer } from '../coach/pointers'
 import { EngineOpponent } from '../engine/opponent'
 import { getEngine } from '../engine/uci'
 import { lineScore } from '../engine/types'
@@ -70,6 +72,7 @@ export function MiddlegameTrainer({ plan, rating, onExit }: MiddlegameTrainerPro
   const [fen, setFen] = useState(base.fen)
   const [lastMove, setLastMove] = useState<[Key, Key] | undefined>(undefined)
   const [note, setNote] = useState<string | null>(null)
+  const [pointers, setPointers] = useState<Pointer[]>([])
   const [wrongNote, setWrongNote] = useState<string | null>(null)
   const [misses, setMisses] = useState(0)
   const [hint, setHint] = useState(false)
@@ -105,6 +108,7 @@ export function MiddlegameTrainer({ plan, rating, onExit }: MiddlegameTrainerPro
     setFen(base.fen)
     setLastMove(undefined)
     setNote(null)
+    setPointers([])
     setWrongNote(null)
     setMisses(0)
     setHint(false)
@@ -123,8 +127,10 @@ export function MiddlegameTrainer({ plan, rating, onExit }: MiddlegameTrainerPro
 
   const play = useCallback((san: string) => {
     try {
+      const read = pointersFor(chess.current.fen(), san)
       const m = chess.current.move(san)
       if (!m) return null
+      setPointers(read?.pointers ?? [])
       setFen(chess.current.fen())
       setLastMove([m.from as Key, m.to as Key])
       return m
@@ -227,11 +233,12 @@ export function MiddlegameTrainer({ plan, rating, onExit }: MiddlegameTrainerPro
 
   const yourTurn = stage === 'playing' && !finished && isYours(ply)
 
+  const pointed = usePointers(pointers, fen)
   /** The hint, drawn instead of merely named — same rule as the opening trainer. */
   const shapes = useMemo(() => {
     if (stage !== 'playing' || !yourTurn || !expected) return []
-    return hint || misses > 0 ? sanArrow(fen, expected.san) : []
-  }, [stage, yourTurn, expected, hint, misses, fen])
+    return hint || misses > 0 ? sanArrow(fen, expected.san) : pointed.shapes
+  }, [stage, yourTurn, expected, hint, misses, fen, pointed.shapes])
 
   const dests = useMemo(() => {
     const map = new Map<Key, Key[]>()
@@ -381,12 +388,11 @@ export function MiddlegameTrainer({ plan, rating, onExit }: MiddlegameTrainerPro
       if (san !== expected.san) {
         play(san)
         setMisses((n) => n + 1)
-        setWrongNote(
-          `The plan calls for ${expected.san} here, not ${san}. ${expected.why ?? ''}`.trim(),
-        )
+        setWrongNote(`Not ${san}. The plan wants ${expected.san}.`)
         setStage('wrong')
         window.setTimeout(() => {
           chess.current.undo()
+          setPointers([])
           setFen(chess.current.fen())
           setLastMove(undefined)
           setWrongNote(null)
@@ -569,10 +575,8 @@ export function MiddlegameTrainer({ plan, rating, onExit }: MiddlegameTrainerPro
               <div className="coach-role">
                 {yourTurn ? 'Your move — what does the plan want?' : 'They reply…'}
               </div>
-              <div className="coach-text">
-                {note ??
-                  'Play the move the plan calls for. If you get it wrong I will tell you what it was and why.'}
-              </div>
+              <PointerTags pointers={pointers} only={pointed.only} onToggle={pointed.toggle} />
+              <div className="coach-text small">{note ? firstSentence(note) : 'Play the move the plan wants.'}</div>
               {yourTurn && (
                 <div className="coach-actions">
                   {hint || misses > 0 ? (

@@ -35,6 +35,8 @@
  * of memory.
  */
 
+import { EXTRA_LINES, MORE_OPENINGS } from './openings-more'
+
 export type Side = 'white' | 'black'
 
 /** How a line relates to the main road. See the file header. */
@@ -79,6 +81,8 @@ export interface OpeningLine {
    * the verifier checks it does, so a renamed move cannot silently orphan it.
    */
   blunder?: string
+  /** What you want to play after the line ends. Drawn as arrows. */
+  next?: string[]
   /** Asserted outcome, checked by the verifier. */
   ends: LineEnd
   /** Which side `ends` is claimed for. */
@@ -99,9 +103,9 @@ export interface Opening {
   /** Why play this at all. */
   why: string
   /** What you get. */
-  gives: string
+  gives?: string
   /** What you give up. Every opening concedes something. */
-  concedes: string
+  concedes?: string
   /** Where the pressure goes, and on which squares. */
   attack: string
   /** The middlegame plan, in order. */
@@ -110,7 +114,7 @@ export interface Opening {
   watchOut: string
 }
 
-export const OPENINGS: Opening[] = [
+const CORE: Opening[] = [
   /* ============================================================ WHITE */
   {
     id: 'italian',
@@ -128,6 +132,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black mirrors you with 3...Bc5. The most common reply by a distance.',
         answer:
           'Build before you break. c3 and d3 prepare d4 without opening the position while your king is still in the middle. Castle, put a rook on e1, and only then push.',
+        next: ['Re1', 'd4'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -142,6 +147,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black develops the knight rather than the bishop, leaving f7 defended only by the king.',
         answer:
           '4.Ng5 is the critical try and it is sound. Black should answer 4...d5, and after 5.exd5 the right move is 5...Na5 hitting your bishop. You keep a pawn for a while; Black gets activity. This is a real game, not a refutation.',
+        next: ['O-O', 'd3'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -157,6 +163,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black recaptures on d5 with the knight instead of playing 5...Na5.',
         answer:
           'Nxf7 is the point: the king is dragged to f7 and then to e6, where it stands in the open with the queen and both knights coming. Worth knowing exactly what you have here — about +1, not a forced win. Black defends with ...Ncb4 and survives with accurate play. It is the best practical try in the opening and it is not a refutation.',
+        next: ['Bxd5+', 'O-O'],
         ends: 'edge',
         favours: 'white',
       },
@@ -196,6 +203,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black plays ...d5 and develops normally. Most games.',
         answer:
           'Play the same six moves in roughly any order: Bf4, e3, Nf3, Bd3, Nbd2, c3. The bishop goes outside the pawn chain BEFORE e3 locks it in — that single move order is what the London gets right and most d4 systems get wrong.',
+        next: ['Ne5', 'O-O'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -207,6 +215,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black plays ...c5 and then ...Qb6, hitting b2 while your bishop sits on f4 and cannot come back to defend it.',
         answer:
           'Qb3 offers the trade. If Black takes, you recapture toward the centre and get the half-open a-file; if the queen retreats, you have gained time for free. Decide this now — working it out at the board is how the London loses its pawn.',
+        next: ['Qxb6', 'Nbd2'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -218,6 +227,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black plays ...g6 and ...Bg7 instead of ...d5, aiming for a King\'s Indian shape.',
         answer:
           'Two changes and only two. Be2 rather than Bd3, because the g6 pawn has closed the b1-h7 diagonal your bishop was aiming down. And h3 early, so ...Nh5 can never hit the f4 bishop. Everything else is the same set-up.',
+        next: ['O-O', 'Nbd2'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -257,6 +267,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black develops the bishop to c5, hitting your knight on d4.',
         answer:
           'Be3 supports the knight and offers the trade; c3 gives it a permanent home. Black gets a comfortable game but the position is open and every piece has a job, which is what you came for.',
+        next: ['Bc4', 'Nd2'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -271,6 +282,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black hits e4 with the knight instead of developing the bishop.',
         answer:
           'Nxc6 first, so the recapture wrecks Black\'s queenside pawns, then e5 kicks the knight. This is the most theoretical line in the whole repertoire and the one place where knowing eight moves genuinely matters.',
+        next: ['b3', 'Nd2'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -282,6 +294,7 @@ export const OPENINGS: Opening[] = [
         when: 'Black throws the queen out to h4 on move four, hitting e4 and eyeing f2.',
         answer:
           'It looks like a beginner move and it is actually the critical test. Nb5 is the answer: it defends nothing and threatens Nxc7+ forking king and rook, so Black has to deal with that before collecting anything. Have this decided before you play the Scotch, not after.',
+        next: ['Nxc7+', 'Be2'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -323,6 +336,7 @@ export const OPENINGS: Opening[] = [
         when: 'White takes on d5 and you recapture with the queen. The standard game.',
         answer:
           'Queen to a5 where it is out of the way of the knights, then ...c6 gives it a retreat square and ...Bf5 gets the light-squared bishop OUT before ...e6 shuts it in. That bishop is the whole point of the move order.',
+        next: ['e6', 'Nbd7'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -337,6 +351,7 @@ export const OPENINGS: Opening[] = [
         when: 'You want the same opening with the queen on a square nobody can hit with tempo.',
         answer:
           'Qd6 keeps the queen central and off the b4-a5 diagonal, so Bd2 and Nb5 ideas do not come with gain of time. Slightly more modern, slightly less natural to play. Pick one and stay with it.',
+        next: ['Nxe5', 'g6'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -348,6 +363,7 @@ export const OPENINGS: Opening[] = [
         when: 'White develops instead of capturing, hoping you have only learned the recapture lines.',
         answer:
           'Take on e4 anyway. ...Nd7 first, so that when the knights trade you recapture with a knight and never have to move the queen at all — the queen sortie was a cost you were paying, and here you simply do not pay it.',
+        next: ['Bf5', 'e6'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -387,6 +403,7 @@ export const OPENINGS: Opening[] = [
         when: 'White develops the knight and lets you trade on e4.',
         answer:
           'Trade, then ...Bf5 immediately. This is the entire idea of the Caro-Kann over the French: the light-squared bishop gets outside the pawn chain BEFORE ...e6 locks it behind. Meet h4 with ...h6 so the bishop always has g6-h7 to retreat along.',
+        next: ['Nd7', 'e6'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -398,6 +415,7 @@ export const OPENINGS: Opening[] = [
         when: 'White pushes past instead of trading. This is what you will meet most often below 1800.',
         answer:
           'Get the bishop out to f5 FIRST — before ...e6, always. Then ...e6 and ...c5 hitting the base of the chain. The pawn on d4 is what holds e5 up; take it away and the whole structure comes down.',
+        next: ['cxd4', 'Nge7'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -409,6 +427,7 @@ export const OPENINGS: Opening[] = [
         when: 'White trades on d5 and sets up a London-style formation against you.',
         answer:
           'Symmetrical and harmless if you develop actively. ...Nc6 and ...Bg4 pin the knight; you have no weaknesses and the same structure White does. Play for ...e6, ...Bd6 and a good game rather than hunting for an advantage that is not there.',
+        next: ['e6', 'Qd7'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -454,6 +473,7 @@ export const OPENINGS: Opening[] = [
         when: 'White pins your knight with Bg5. The classical treatment.',
         answer:
           '...Be7 breaks the pin by hand, castle, and only then ...h6 to ask the bishop whether it wants to trade or retreat. Asking the question before you are castled is how you end up with a weakened kingside and no time to use it.',
+        next: ['b6', 'Ne4'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -465,6 +485,7 @@ export const OPENINGS: Opening[] = [
         when: 'White trades on d5, fixing the structure and aiming for a minority attack with b4-b5.',
         answer:
           'Recapture with the e-pawn — that is forced by the structure, and it opens the diagonal for your c8 bishop. White will play b4-b5 to leave you a backward c-pawn. Do not sit and defend it: play on the kingside where you have the extra central pawn.',
+        next: ['O-O', 'Nbd7'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -475,8 +496,8 @@ export const OPENINGS: Opening[] = [
         moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3', 'dxc4', 'e3', 'b5', 'a4', 'c6'],
         when: 'You take on c4 and then play ...b5 to keep the extra pawn.',
         answer:
-          'Do not. This is in the book because it is the tempting move, not because it works: the engine has White close to +1.4 here. ...b5 is met by a4 immediately, the queenside opens while your king is still in the middle, and the pawn you are defending was never yours to keep. Decline the gambit — that is what the opening is called.',
-        ends: 'edge',
+          'Do not. This is in the book because it is the tempting move, not because it works: the engine has White about +1.5 here. ...b5 is met by a4 immediately, the queenside opens while your king is still in the middle, and the pawn you are defending was never yours to keep. Decline the gambit — that is what the opening is called.',
+        ends: 'winning',
         favours: 'white',
       },
     ],
@@ -515,6 +536,7 @@ export const OPENINGS: Opening[] = [
         when: 'You take on c4 once White has committed the knight to c3.',
         answer:
           'Take, then get the bishop to f5 immediately — before ...e6. a4 stops ...b5 holding the pawn, so you give it back and take the good development instead. That trade is the deal the Slav offers.',
+        next: ['Bb4', 'Nbd7'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -526,6 +548,7 @@ export const OPENINGS: Opening[] = [
         when: 'White trades on d5 straight away, usually playing for a draw.',
         answer:
           'Symmetrical, and genuinely drawish at the top — but at club level it is just a normal game with an open c-file. Develop ...Nc6, ...Bf5, and be the first to put a rook on c8.',
+        next: ['e6', 'Rc8'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -575,6 +598,7 @@ export const OPENINGS: Opening[] = [
         when: 'White brings the queen to h5 with the bishop already on c4. Both are hitting f7.',
         answer:
           '...g6 attacks the queen and blocks the h5-f7 diagonal in one move. When the queen steps to f3 it is aiming at f7 down the f-FILE, so ...Nf6 blocks that file — the knight does not defend f7, it stands in the way. Blocking and defending are different jobs and this position needs blocking.',
+        next: ['Bg7', 'Nd4'],
         ends: 'balanced',
         favours: 'black',
       },
@@ -624,6 +648,7 @@ export const OPENINGS: Opening[] = [
         when: 'White plays 4.Ng5 going for f7, and you have to find the reply.',
         answer:
           '...d5 first — you must hit the centre, not defend f7 passively. Then on 5.exd5 the move is ...Na5, attacking the bishop that makes the whole sacrifice work. You are a pawn down for a few moves and then you are fine.',
+        next: ['e4', 'Bd6'],
         ends: 'balanced',
         favours: 'white',
       },
@@ -709,6 +734,11 @@ export const OPENINGS: Opening[] = [
     watchOut:
       'The second line above is the one that matters. If Black does not take the queen you are just losing, so this is a pattern you recognise when it appears, never a plan you steer toward.',
   },
+]
+
+export const OPENINGS: Opening[] = [
+  ...CORE.map((o) => ({ ...o, lines: [...o.lines, ...(EXTRA_LINES[o.id] ?? [])] })),
+  ...MORE_OPENINGS,
 ]
 
 /** Every line in the book, flattened — used by the verifier and by search. */

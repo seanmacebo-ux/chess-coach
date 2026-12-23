@@ -36,6 +36,8 @@ import type { Square } from 'chess.js'
 import type { Key } from 'chessground/types'
 import { Board } from './Board'
 import { sanArrow } from './arrows'
+import { PointerTags, firstSentence, usePointers } from './PointerTags'
+import { pointersFor, type Pointer } from '../coach/pointers'
 import { coachFor } from '../content/coaching'
 import { EngineOpponent } from '../engine/opponent'
 import { getEngine } from '../engine/uci'
@@ -109,6 +111,9 @@ export function OpeningTrainer({
   const [phase, setPhase] = useState<Phase>('yours')
   const [lastMove, setLastMove] = useState<[Key, Key] | undefined>(undefined)
   const [note, setNote] = useState<string | null>(null)
+  /** What the last move on the board did. Shown as arrows and tags. */
+  const [pointers, setPointers] = useState<Pointer[]>([])
+  const tookOn = useRef<string | undefined>(undefined)
   const [wrongNote, setWrongNote] = useState<string | null>(null)
   const [misses, setMisses] = useState(0)
   const [hint, setHint] = useState(false)
@@ -129,6 +134,8 @@ export function OpeningTrainer({
     setPhase('yours')
     setLastMove(undefined)
     setNote(null)
+    setPointers([])
+    tookOn.current = undefined
     setWrongNote(null)
     setMisses(0)
     setHint(false)
@@ -150,8 +157,11 @@ export function OpeningTrainer({
 
   const play = useCallback((san: string) => {
     try {
+      const read = pointersFor(chess.current.fen(), san, { tookOn: tookOn.current })
       const m = chess.current.move(san)
       if (!m) return null
+      tookOn.current = m.captured ? m.to : undefined
+      setPointers(read?.pointers ?? [])
       setFen(chess.current.fen())
       setLastMove([m.from as Key, m.to as Key])
       return m
@@ -416,14 +426,17 @@ export function OpeningTrainer({
 
       if (san !== expected) {
         // Show it, explain it, take it back. Never end the drill on it.
+        const held = { pointers, tookOn: tookOn.current }
         play(san)
         setMisses((n) => n + 1)
         setWrongNote(
-          `The book plays ${expected} here, not ${san}. ${coachFor(openingId, line.id, ply)?.why ?? ''}`.trim(),
+          `Not ${san}. The book move is ${expected}.`,
         )
         setPhase('wrong')
         window.setTimeout(() => {
           chess.current.undo()
+          setPointers(held.pointers)
+          tookOn.current = held.tookOn
           setFen(chess.current.fen())
           setLastMove(undefined)
           setWrongNote(null)
@@ -452,7 +465,7 @@ export function OpeningTrainer({
         setPhase(next + 1 >= line.moves.length ? 'done' : 'yours')
       }, REPLY_MS)
     },
-    [phase, expected, ply, line, openingId, play, mode, onPlayOnMove],
+    [phase, expected, ply, line, openingId, play, mode, onPlayOnMove, pointers],
   )
 
   const moveNo = Math.floor(ply / 2) + 1
@@ -463,10 +476,12 @@ export function OpeningTrainer({
    * wrong one — it now also draws it. "It is Nf3" made you translate
    * notation; the arrow is the move itself.
    */
+  const pointed = usePointers(pointers, fen)
   const shapes = useMemo(() => {
-    if (mode !== 'book' || !yourTurn || !expected) return []
-    return hint || misses > 0 ? sanArrow(fen, expected) : []
-  }, [mode, yourTurn, expected, hint, misses, fen])
+    if (mode === 'book' && yourTurn && expected && (hint || misses > 0)) return sanArrow(fen, expected)
+    return phase === 'wrong' ? [] : pointed.shapes
+  }, [mode, yourTurn, expected, hint, misses, fen, phase, pointed.shapes])
+  const tags = <PointerTags pointers={pointers} only={pointed.only} onToggle={pointed.toggle} />
 
   /*
    * Fixed overlay rather than an inline swap.
@@ -512,6 +527,7 @@ export function OpeningTrainer({
                 ? `${bot.name} is thinking…`
                 : 'Your move'}
           </div>
+          {tags}
           <div className="coach-text">
             {chess.current.isGameOver()
               ? chess.current.isCheckmate()
@@ -533,10 +549,11 @@ export function OpeningTrainer({
       ) : phase === 'done' ? (
         <div className="coach done">
           <div className="coach-role">Line complete</div>
+          {tags}
           <div className="coach-text">
             {misses === 0
-              ? 'Straight through, no wrong turns. You know this line — play it against a bot next.'
-              : `Through it with ${misses} wrong turn${misses === 1 ? '' : 's'}. Run it again — the second pass is where it sticks.`}
+              ? 'No wrong turns. Try it on a bot.'
+              : `${misses} wrong turn${misses === 1 ? '' : 's'}. Run it once more.`}
           </div>
           <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
             {/*
@@ -569,8 +586,9 @@ export function OpeningTrainer({
           <div className="coach-role">
             {yourTurn ? `Your move — ${moveNo}${side === 'white' ? '.' : '…'}` : 'They reply…'}
           </div>
-          <div className="coach-text">
-            {note ?? 'Play the book move. If you get it wrong I will tell you what it was and why.'}
+          {tags}
+          <div className="coach-text small">
+            {note ? firstSentence(note) : ply === 0 ? 'Play the book move.' : ''}
           </div>
           {yourTurn && (
             <div className="coach-actions">

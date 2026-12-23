@@ -41,6 +41,8 @@
     "import-book": "tsx scripts/import-book.ts",
     "verify:position": "tsx scripts/verify-position.ts",
     "build:tree": "tsx scripts/build-opening-tree.ts",
+    "build:patterns": "tsx scripts/build-patterns.ts",
+    "verify:pointers": "tsx scripts/verify-pointers.ts",
     "build:eco": "tsx scripts/build-eco.ts",
     "verify:eco": "tsx scripts/verify-eco.ts",
     "verify:history": "tsx scripts/verify-history.ts",

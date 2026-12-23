@@ -27,12 +27,14 @@
  *
  * Usage:  npm run verify:openings
  *         npm run verify:openings -- --depth 20
+ *         npm run verify:openings -- --shard 1/4   (run four side by side)
  */
 
 import { Chess } from 'chess.js'
 import { NodeEngine } from './lib/engine-node'
 import { allLines, type OpeningLine, type Side } from '../src/content/openings'
 import { coachFor } from '../src/content/coaching'
+import { planArrows } from '../src/coach/pointers'
 import { expandTolerance, moveLegalSomewhere, namedMoves } from './lib/prose-moves'
 import { lineScore } from '../src/engine/types'
 
@@ -65,7 +67,9 @@ const rows: string[] = []
 
 async function main() {
   const engine = new NodeEngine()
-  const entries = allLines()
+  const [part, parts] = (args[args.indexOf('--shard') + 1] ?? '1/1').split('/').map(Number) as [number, number]
+  const sharded = args.includes('--shard')
+  const entries = allLines().filter((_, i) => !sharded || i % parts === part - 1)
 
   console.log(`Verifying ${entries.length} lines across ${new Set(entries.map((e) => e.opening.id)).size} openings, depth ${DEPTH}\n`)
 
@@ -140,6 +144,10 @@ async function main() {
       })
     }
 
+    if (line.next && planArrows(board.fen(), opening.side, line.next).length !== line.next.length) {
+      problems.push({ where, detail: `next names a move that cannot be played: ${line.next.join(', ')}` })
+    }
+
     /* --- outcome ------------------------------------------------------ */
     const verdict = await outcomeOf(engine, board, line, where)
     rows.push(verdict.row)
@@ -199,6 +207,8 @@ async function outcomeOf(
   }
 
   const fen = board.fen()
+  // Clear the engine's memory so a verdict never depends on which line ran before it.
+  await engine.newGame()
   const analysis = await engine.analyse(fen, { depth: DEPTH, multipv: 1 })
   const best = analysis.lines[0]
   if (!best) {

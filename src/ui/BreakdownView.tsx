@@ -16,6 +16,8 @@ import { Chess } from 'chess.js'
 import type { Key } from 'chessground/types'
 import { Board } from './Board'
 import { sanArrow } from './arrows'
+import { PointerTags, usePointers } from './PointerTags'
+import { pointersFor } from '../coach/pointers'
 import type { Breakdown } from '../content/breakdowns'
 
 export interface BreakdownViewProps {
@@ -28,20 +30,24 @@ export interface BreakdownViewProps {
 export function BreakdownView({ breakdown, onPractise, onBack }: BreakdownViewProps) {
   const [step, setStep] = useState(0)
 
-  const { fen, lastMove } = useMemo(() => {
+  const { fen, lastMove, pointers } = useMemo(() => {
     const board = new Chess(breakdown.fen)
     let last: [Key, Key] | undefined
+    let read: ReturnType<typeof pointersFor> = null
+    let tookOn: string | undefined
     for (let i = 0; i < step; i++) {
       const s = breakdown.steps[i]
       if (!s) break
       try {
+        read = pointersFor(board.fen(), s.san, { tookOn })
         const m = board.move(s.san)
         if (m) last = [m.from as Key, m.to as Key]
+        tookOn = m.captured ? m.to : undefined
       } catch {
         break
       }
     }
-    return { fen: board.fen(), lastMove: last }
+    return { fen: board.fen(), lastMove: last, pointers: read?.pointers ?? [] }
   }, [breakdown, step])
 
   const done = step >= breakdown.steps.length
@@ -54,7 +60,11 @@ export function BreakdownView({ breakdown, onPractise, onBack }: BreakdownViewPr
    * through the sequence is watched on the squares rather than decoded from
    * notation. This is the difference Sean asked for.
    */
-  const shapes = useMemo(() => (next ? sanArrow(fen, next.san) : []), [fen, next])
+  const pointed = usePointers(pointers, fen)
+  const shapes = useMemo(
+    () => (next ? [...pointed.shapes, ...sanArrow(fen, next.san)] : pointed.shapes),
+    [fen, next, pointed.shapes],
+  )
 
   /*
    * Takes the screen, same as the opening trainer and for the same reason:
@@ -99,7 +109,8 @@ export function BreakdownView({ breakdown, onPractise, onBack }: BreakdownViewPr
         <div className="coach-role">
           {step === 0 ? 'Before you move' : current ? current.san : 'Done'}
         </div>
-        <div className="coach-text">{step === 0 ? breakdown.setup : (current?.why ?? '')}</div>
+        <PointerTags pointers={pointers} only={pointed.only} onToggle={pointed.toggle} />
+        <div className="coach-text small">{step === 0 ? breakdown.setup : (current?.why ?? '')}</div>
         {!done && (
           <div className="coach-actions">
             <button className="chip solid" onClick={() => setStep(step + 1)}>

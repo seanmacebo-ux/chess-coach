@@ -1652,6 +1652,12 @@ input[type='email'] {
   color: var(--accent-ink);
   font-weight: 650;
 }
+/* A tap leaves :hover stuck on a phone, and the generic hover turns this pale. */
+button.chip.solid:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
 
 /* Material headings inside the board picker. */
 .swatch-group {
@@ -2537,6 +2543,12 @@ button.back {
   border-color: var(--accent);
   color: var(--accent-ink);
   font-weight: 650;
+}
+/* A tap leaves :hover stuck on a phone, and the generic hover turns this pale. */
+button.chip.solid:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* -------------------------------------------------------- next up */
@@ -6109,3 +6121,88 @@ button.act-cell.on {
 .var-state-known { color: var(--accent); }
 .var-state-due { color: var(--warn); }
 .var-state-shaky { color: var(--text-muted); }
+
+/* ---- pointers: arrows on the board, matching tags underneath ---- */
+
+.ptags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.ptag {
+  --tag: var(--accent);
+  padding: var(--s1) var(--s3);
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--tag) 55%, transparent);
+  border-left: 4px solid var(--tag);
+  background: color-mix(in srgb, var(--tag) 12%, var(--surface));
+  color: var(--text);
+  font-size: var(--t-body);
+  font-weight: 600;
+  text-align: left;
+  transition: opacity 120ms ease;
+}
+.ptag-red {
+  --tag: var(--danger);
+}
+.ptag-blue {
+  --tag: var(--good);
+}
+.ptag-yellow {
+  --tag: var(--warn);
+}
+.ptag.dim {
+  opacity: 0.4;
+}
+.ptags + .coach-text:not(:empty) {
+  margin-top: var(--s2);
+}
+.coach.walk {
+  min-height: 116px;
+}
+/* Notation is case sensitive: Bc4 and bc4 are different moves. */
+.coach.walk .coach-role {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--t-small);
+}
+.walk-bar {
+  display: flex;
+  gap: var(--s2);
+}
+.walk-next {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+}
+.line-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.pdots {
+  display: flex;
+  justify-content: center;
+}
+.pdot {
+  padding: var(--s2) var(--s1);
+  background: none;
+  border: 0;
+}
+.pdot::before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-hi);
+}
+.pdot.done::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.pdot.on::before {
+  outline: 2px solid var(--text-muted);
+  outline-offset: 2px;
+}
